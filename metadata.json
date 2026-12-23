@@ -1,0 +1,6 @@
+{
+  "name": "Pokédex Switch 2",
+  "description": "Pokédex interativa com fundo preto OLED e ícones com brilho arco-íris animado no estilo Switch 2 ao passar o mouse.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
