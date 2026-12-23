@@ -20,13 +20,6 @@ import {
   Wind,
   Zap,
 } from "lucide-react";
-import arenaBeachImg from "../assets/images/arena_beach_1798067823133.jpg";
-import arenaCityImg from "../assets/images/arena_city_1798067780660.jpg";
-import arenaDesertImg from "../assets/images/arena_desert_1798067780019.jpg";
-import arenaForestImg from "../assets/images/arena_forest_1798067779556.jpg";
-import arenaSnowImg from "../assets/images/arena_snow_1798067780735.jpg";
-import arenaStadiumImg from "../assets/images/arena_stadium_1798067779327.jpg";
-import arenaVolcanoImg from "../assets/images/arena_volcano_1798067780878.jpg";
 import { NATURES } from "../data/damageData";
 import { TYPE_META_MAP } from "../data/pokemonConstants";
 import { getMoveFxRecipe } from "../data/showdownMoveFx";
@@ -66,50 +59,114 @@ interface ArenaTheme {
   image: string;
   name: Record<Language, string>;
   tint: string;
+  pixelated?: boolean;
 }
 
 const ARENA_THEMES: ArenaTheme[] = [
   {
-    id: "stadium",
-    image: arenaStadiumImg,
-    name: { pt: "Estádio", en: "Stadium", es: "Estadio", ja: "スタジアム" },
-    tint: "linear-gradient(180deg, rgba(5,5,12,0.28) 0%, rgba(5,5,12,0.08) 45%, rgba(5,5,12,0.42) 100%)",
+    id: "route",
+    image: "/assets/arenas/bg-route.png",
+    name: { pt: "Rota Clássica", en: "Classic Route", es: "Ruta Clásica", ja: "クラシック道路" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.22) 100%)",
+    pixelated: true,
   },
   {
     id: "forest",
-    image: arenaForestImg,
+    image: "/assets/arenas/bg-forest.png",
     name: { pt: "Floresta", en: "Forest", es: "Bosque", ja: "森" },
-    tint: "linear-gradient(180deg, rgba(4,12,8,0.26) 0%, rgba(4,12,8,0.06) 45%, rgba(4,12,8,0.4) 100%)",
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.24) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "meadow",
+    image: "/assets/arenas/bg-meadow.png",
+    name: { pt: "Campo Aberto", en: "Meadow", es: "Pradera", ja: "草原" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.22) 100%)",
+    pixelated: true,
   },
   {
     id: "desert",
-    image: arenaDesertImg,
+    image: "/assets/arenas/bg-desert.png",
     name: { pt: "Deserto", en: "Desert", es: "Desierto", ja: "砂漠" },
-    tint: "linear-gradient(180deg, rgba(20,10,4,0.22) 0%, rgba(20,10,4,0.05) 45%, rgba(20,10,4,0.42) 100%)",
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.22) 100%)",
+    pixelated: true,
   },
   {
     id: "city",
-    image: arenaCityImg,
+    image: "/assets/arenas/bg-city.png",
     name: { pt: "Cidade", en: "City", es: "Ciudad", ja: "都市" },
-    tint: "linear-gradient(180deg, rgba(8,6,18,0.26) 0%, rgba(8,6,18,0.06) 45%, rgba(8,6,18,0.44) 100%)",
-  },
-  {
-    id: "volcano",
-    image: arenaVolcanoImg,
-    name: { pt: "Vulcão", en: "Volcano", es: "Volcán", ja: "火山" },
-    tint: "linear-gradient(180deg, rgba(16,4,4,0.26) 0%, rgba(16,4,4,0.06) 45%, rgba(16,4,4,0.44) 100%)",
-  },
-  {
-    id: "snow",
-    image: arenaSnowImg,
-    name: { pt: "Glaciar", en: "Glacier", es: "Glaciar", ja: "氷山" },
-    tint: "linear-gradient(180deg, rgba(4,10,22,0.26) 0%, rgba(4,10,22,0.06) 45%, rgba(4,10,22,0.42) 100%)",
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.26) 100%)",
+    pixelated: true,
   },
   {
     id: "beach",
-    image: arenaBeachImg,
+    image: "/assets/arenas/bg-beach.png",
     name: { pt: "Praia", en: "Beach", es: "Playa", ja: "ビーチ" },
-    tint: "linear-gradient(180deg, rgba(14,10,16,0.2) 0%, rgba(14,10,16,0.04) 45%, rgba(14,10,16,0.4) 100%)",
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.2) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "volcano",
+    image: "/assets/arenas/bg-volcanocave.png",
+    name: { pt: "Caverna Vulcânica", en: "Volcano Cave", es: "Cueva Volcánica", ja: "火山の洞窟" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.26) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "icecave",
+    image: "/assets/arenas/bg-icecave.png",
+    name: { pt: "Caverna de Gelo", en: "Ice Cave", es: "Cueva de Hielo", ja: "氷の洞窟" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.22) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "mountain",
+    image: "/assets/arenas/bg-mountain.png",
+    name: { pt: "Montanha", en: "Mountain", es: "Montaña", ja: "山道" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.22) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "thunderplains",
+    image: "/assets/arenas/bg-thunderplains.png",
+    name: { pt: "Planície Elétrica", en: "Thunder Plains", es: "Llanura Eléctrica", ja: "雷平原" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.24) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "river",
+    image: "/assets/arenas/bg-river.png",
+    name: { pt: "Rio / Lagoa", en: "River", es: "Río", ja: "川辺" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.22) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "cave",
+    image: "/assets/arenas/bg-earthycave.png",
+    name: { pt: "Caverna Rochosa", en: "Earthy Cave", es: "Cueva Rocosa", ja: "岩の洞窟" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.24) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "deepsea",
+    image: "/assets/arenas/bg-deepsea.png",
+    name: { pt: "Fundo do Mar", en: "Deep Sea", es: "Mar Profundo", ja: "深海" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.14) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.24) 100%)",
+    pixelated: true,
+  },
+  {
+    id: "stadium",
+    image: "/assets/arenas/bg-spl.png",
+    name: { pt: "Estádio Showdown", en: "Showdown Stadium", es: "Estadio Showdown", ja: "スタジアム" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.28) 100%)",
+    pixelated: false,
+  },
+  {
+    id: "space",
+    image: "/assets/arenas/bg-space.jpg",
+    name: { pt: "Espaço", en: "Space", es: "Espacio", ja: "宇宙" },
+    tint: "linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0) 45%, rgba(0,0,0,0.26) 100%)",
+    pixelated: false,
   },
 ];
 
@@ -1220,12 +1277,14 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
             <BattleMoveVfx event={activeVfx} />
             <PokeballTransitionVfx event={ballEvent} />
 
-            {/* Layer 1: High-res 2D perspective illustrated battle arena */}
+            {/* Layer 1: Authentic 2D Pokémon game battle background */}
             <img
               src={theme.image}
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center select-none"
+              className={`pointer-events-none absolute inset-0 w-full h-full object-cover object-center select-none ${
+                theme.pixelated ? "[image-rendering:pixelated]" : ""
+              }`}
             />
 
             {/* Layer 2: Soft cinematic vignette for HUD & sprite contrast */}
@@ -1307,8 +1366,8 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
                 <StagePills stages={aActive.stages} />
               </div>
 
-              {/* Opponent Animated Sprite on glowing arena pad */}
-              <div className="flex items-center justify-center sm:justify-end sm:pr-8 pt-2">
+              {/* Opponent Animated Sprite aligned to upper-right 2D battle pad */}
+              <div className="flex items-center justify-center sm:justify-end sm:pr-14 sm:pt-6 pt-2">
                 <div className="relative flex flex-col items-center">
                   <div
                     className={`relative z-10 flex items-end justify-center h-32 sm:h-36 ${
@@ -1327,15 +1386,15 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
                   </div>
                   <div
                     aria-hidden="true"
-                    className="w-36 h-7 -mt-4 rounded-[100%] bg-black/55 blur-[4px]"
+                    className="w-32 h-6 -mt-3 rounded-[100%] bg-black/45 blur-[3px]"
                   />
                 </div>
               </div>
             </div>
 
-            {/* Bottom row: Player Animated Sprite & Info Card */}
+            {/* Bottom row: Player Animated Sprite aligned to bottom-left 2D battle pad */}
             <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2">
-              <div className="flex items-center justify-center sm:justify-start sm:pl-8">
+              <div className="flex items-center justify-center sm:justify-start sm:pl-14 sm:pb-2">
                 <div className="relative flex flex-col items-center">
                   <div
                     className={`relative z-10 flex items-end justify-center h-32 sm:h-36 ${
@@ -1354,7 +1413,7 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
                   </div>
                   <div
                     aria-hidden="true"
-                    className="w-40 h-8 -mt-4 rounded-[100%] bg-black/60 blur-[5px]"
+                    className="w-36 h-7 -mt-3 rounded-[100%] bg-black/50 blur-[4px]"
                   />
                 </div>
               </div>
