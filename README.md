@@ -4,7 +4,7 @@
 
 # ✨ Pokédex — Prism Edition & Battle Arena
 
-**Uma Pokédex interativa em tema escuro OLED com bordas prismáticas estilo Switch 2, ChampionsDex (Patch 1.3.0), Calculadora de Dano Competitiva e Arena de Batalha 1v1 contra IA.**
+**Uma Pokédex interativa em tema escuro, ChampionsDex pokedex para o pokémon champions, Calculadora de Dano Competitiva e Arena de Batalha 1v1 contra IA.**
 
 <p>
   <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="Pikachu" width="72" />
