@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { getChampionsMoveOverride, resolveMoveForMode } from "../data/championsOverrides";
 import type { PokemonMoveData } from "../data/damageData";
 import { getMoveEffectMeta } from "../data/moveEffects";
+import { MOVE_DESC_PT } from "../data/moveTranslationsPt";
 import { TYPE_META_MAP } from "../data/pokemonConstants";
 import { TRANSLATIONS, type Language } from "../i18n/translations";
 import { fetchMoveDetail, formatPokemonName } from "../services/pokeapi";
@@ -159,14 +160,19 @@ export function MoveHoverPreview({
   const displayPp =
     champOverride?.pp !== undefined ? champOverride.pp : resolved?.pp ?? null;
 
+  const cleanMoveSlug = moveName.toLowerCase().trim();
+  const curatedPt = lang === "pt" ? MOVE_DESC_PT[cleanMoveSlug] : undefined;
+
   const extraText =
     effectMeta?.summary?.[lang] ??
+    curatedPt ??
     resolved?.effectByLang?.[lang] ??
     resolved?.effectByLang?.en ??
     "";
 
   const isFallbackEn = Boolean(
     !effectMeta?.summary?.[lang] &&
+      !curatedPt &&
       !resolved?.effectByLang?.[lang] &&
       resolved?.effectByLang?.en &&
       lang !== "en"

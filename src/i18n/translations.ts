@@ -30,7 +30,6 @@ export interface TranslationStrings {
   patch11: string;
   patch10: string;
   patchMega: string;
-  verifiedCount: string;
   navExplore: string;
   navRegions: string;
   navTypes: string;
@@ -40,7 +39,6 @@ export interface TranslationStrings {
   random: string;
   heroTitle: string;
   heroSubtitle: string;
-  shownCount: string;
   catalogCount: string;
   searchPlaceholder: string;
   searchAria: string;
@@ -119,7 +117,6 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     patch11: "v1.1 (M-B)",
     patch10: "Base · v1.0 (M-A)",
     patchMega: "Com Mega",
-    verifiedCount: "no elenco Champions",
     navExplore: "Explorar",
     navRegions: "Regiões",
     navTypes: "Tipos",
@@ -130,8 +127,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     heroTitle: "Enciclopédia Nacional Pokémon",
     heroSubtitle:
       "Passe o cursor sobre qualquer ícone para acender o contorno prismático e clique para abrir atributos, fraquezas e evoluções.",
-    shownCount: "exibidos",
-    catalogCount: "no catálogo",
+    catalogCount: "Total de Pokémons",
     searchPlaceholder: "Buscar por nome ou número (ex: Pikachu, 0025)",
     searchAria: "Buscar Pokémon por nome ou número",
     clearSearch: "Limpar busca",
@@ -234,7 +230,6 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     patch11: "v1.1 (M-B)",
     patch10: "Base · v1.0 (M-A)",
     patchMega: "Has Mega",
-    verifiedCount: "in Champions roster",
     navExplore: "Explore",
     navRegions: "Regions",
     navTypes: "Types",
@@ -245,8 +240,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     heroTitle: "National Pokémon Encyclopedia",
     heroSubtitle:
       "Hover over any icon to ignite its prismatic border, then click to inspect stats, weaknesses, and evolutions.",
-    shownCount: "shown",
-    catalogCount: "in catalog",
+    catalogCount: "Total Pokémon",
     searchPlaceholder: "Search by name or number (e.g., Pikachu, 0025)",
     searchAria: "Search Pokémon by name or number",
     clearSearch: "Clear search",
@@ -349,7 +343,6 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     patch11: "v1.1 (M-B)",
     patch10: "Base · v1.0 (M-A)",
     patchMega: "Con Mega",
-    verifiedCount: "en Champions",
     navExplore: "Explorar",
     navRegions: "Regiones",
     navTypes: "Tipos",
@@ -360,8 +353,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     heroTitle: "Enciclopedia Nacional Pokémon",
     heroSubtitle:
       "Pasa el cursor sobre cualquier icono para iluminar su borde prismático y haz clic para ver atributos, debilidades y evoluciones.",
-    shownCount: "mostrados",
-    catalogCount: "en catálogo",
+    catalogCount: "Total de Pokémon",
     searchPlaceholder: "Buscar por nombre o número (ej: Pikachu, 0025)",
     searchAria: "Buscar Pokémon por nombre o número",
     clearSearch: "Limpiar búsqueda",
@@ -464,7 +456,6 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     patch11: "v1.1 (M-B)",
     patch10: "初期 · v1.0 (M-A)",
     patchMega: "メガシンカ対応",
-    verifiedCount: "Champions参戦中",
     navExplore: "一覧",
     navRegions: "地方",
     navTypes: "タイプ",
@@ -475,8 +466,7 @@ export const TRANSLATIONS: Record<Language, TranslationStrings> = {
     heroTitle: "全国ポケモン図鑑",
     heroSubtitle:
       "アイコンにカーソルを合わせると虹色のフレームが光ります。クリックしてステータスや進化を確認できます。",
-    shownCount: "件表示",
-    catalogCount: "件収録",
+    catalogCount: "ポケモン合計",
     searchPlaceholder: "名前や番号で検索 (例: Pikachu, 0025)",
     searchAria: "名前または番号でポケモンを検索",
     clearSearch: "検索をクリア",

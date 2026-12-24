@@ -1,5 +1,11 @@
 import { ABILITY_DESC_PT } from "../data/abilityTranslationsPt";
 import {
+  resolveMoveDescriptionPt,
+  synthesizeMoveDescription,
+  type RawPokeApiMoveMeta,
+  type RawPokeApiStatChange,
+} from "../data/moveTranslationsPt";
+import {
   formatMegaDisplayName,
   getMegaFormsForSpecies,
   getMegaMetaById,
@@ -13,6 +19,7 @@ import type { MoveCategory, PokemonMoveData } from "../data/damageData";
 import type {
   EvolutionStage,
   PokemonDetail,
+  PokemonLearnMove,
   PokemonSummary,
   PokemonTypeKey,
 } from "../types/pokemon";
@@ -94,6 +101,44 @@ function extractIdFromUrl(url: string): number {
 
 let catalogCache: PokemonSummary[] | null = null;
 const detailCache = new Map<number, PokemonDetail>();
+const moveTypeMap = new Map<string, PokemonTypeKey>();
+let moveTypeMapLoaded = false;
+let moveTypeMapPromise: Promise<Map<string, PokemonTypeKey>> | null = null;
+
+export function getCachedMoveType(slug: string): PokemonTypeKey | undefined {
+  return moveTypeMap.get(slug.toLowerCase().trim());
+}
+
+export async function fetchMoveTypeMap(): Promise<Map<string, PokemonTypeKey>> {
+  if (moveTypeMapLoaded && moveTypeMap.size > 0) return moveTypeMap;
+  if (moveTypeMapPromise) return moveTypeMapPromise;
+
+  moveTypeMapPromise = (async () => {
+    await Promise.all(
+      POKEMON_TYPES.map(async (t) => {
+        try {
+          const res = await fetch(`${API_BASE}/type/${t.key}`);
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            moves?: { name: string }[];
+          };
+          for (const mv of data.moves ?? []) {
+            moveTypeMap.set(mv.name.toLowerCase(), t.key);
+          }
+        } catch {
+          // Non-fatal
+        }
+      })
+    );
+    if (moveTypeMap.size > 0) {
+      moveTypeMapLoaded = true;
+    }
+    moveTypeMapPromise = null;
+    return moveTypeMap;
+  })();
+
+  return moveTypeMapPromise;
+}
 
 export async function fetchAllPokemon(): Promise<PokemonSummary[]> {
   if (catalogCache) return catalogCache;
@@ -106,7 +151,7 @@ export async function fetchAllPokemon(): Promise<PokemonSummary[]> {
     results: { name: string; url: string }[];
   };
 
-  // Map id -> ordered types array using only 18 fast type endpoints
+  // Map id -> ordered types array and move slug -> type using the 18 type endpoints
   const typeMap = new Map<number, { slot: number; type: PokemonTypeKey }[]>();
 
   await Promise.all(
@@ -116,6 +161,7 @@ export async function fetchAllPokemon(): Promise<PokemonSummary[]> {
         if (!res.ok) return;
         const data = (await res.json()) as {
           pokemon: { slot: number; pokemon: { name: string; url: string } }[];
+          moves?: { name: string }[];
         };
         for (const entry of data.pokemon) {
           const id = extractIdFromUrl(entry.pokemon.url);
@@ -125,11 +171,17 @@ export async function fetchAllPokemon(): Promise<PokemonSummary[]> {
             typeMap.set(id, arr);
           }
         }
+        for (const mv of data.moves ?? []) {
+          moveTypeMap.set(mv.name.toLowerCase(), t.key);
+        }
       } catch {
         // Non-fatal: individual type metadata can also be filled in detail view
       }
     })
   );
+  if (moveTypeMap.size > 0) {
+    moveTypeMapLoaded = true;
+  }
 
   const items: PokemonSummary[] = listData.results.map((entry) => {
     const id = extractIdFromUrl(entry.url);
@@ -322,6 +374,119 @@ function buildMegaStagesForSpecies(speciesId: number): EvolutionStage[] {
   }));
 }
 
+interface RawPokemonMoveEntry {
+  move: { name: string };
+  version_group_details: {
+    level_learned_at: number;
+    move_learn_method: { name: string };
+    version_group: { name: string };
+  }[];
+}
+
+const VERSION_GROUP_PRIORITY: string[] = [
+  "scarlet-violet",
+  "sword-shield",
+  "brilliant-diamond-shining-pearl",
+  "legends-za",
+  "legends-arceus",
+  "ultra-sun-ultra-moon",
+  "sun-moon",
+  "omega-ruby-alpha-sapphire",
+  "x-y",
+  "black-2-white-2",
+  "black-white",
+  "heartgold-soulsilver",
+  "platinum",
+  "diamond-pearl",
+  "emerald",
+  "firered-leafgreen",
+  "ruby-sapphire",
+  "crystal",
+  "gold-silver",
+  "yellow",
+  "red-blue",
+];
+
+function parsePokemonLearnset(rawMoves?: RawPokemonMoveEntry[]): {
+  levelUpMoves: PokemonLearnMove[];
+  machineMoves: PokemonLearnMove[];
+} {
+  if (!rawMoves || rawMoves.length === 0) {
+    return { levelUpMoves: [], machineMoves: [] };
+  }
+
+  // Group level-up entries by version group so we pick the latest mainline learnset cleanly
+  const levelByVersion = new Map<string, Map<string, number>>();
+  const machineSet = new Set<string>();
+
+  for (const entry of rawMoves) {
+    const slug = entry.move.name;
+    for (const det of entry.version_group_details ?? []) {
+      const method = det.move_learn_method?.name;
+      if (method === "level-up") {
+        const vg = det.version_group?.name ?? "unknown";
+        let vgMap = levelByVersion.get(vg);
+        if (!vgMap) {
+          vgMap = new Map<string, number>();
+          levelByVersion.set(vg, vgMap);
+        }
+        const prev = vgMap.get(slug);
+        if (prev === undefined || det.level_learned_at < prev) {
+          vgMap.set(slug, det.level_learned_at);
+        }
+      } else if (method === "machine") {
+        machineSet.add(slug);
+      }
+    }
+  }
+
+  // Pick the highest-priority mainline version group available for this Pokémon
+  let chosenLevelMap: Map<string, number> | undefined;
+  for (const vg of VERSION_GROUP_PRIORITY) {
+    const candidate = levelByVersion.get(vg);
+    if (candidate && candidate.size > 0) {
+      chosenLevelMap = candidate;
+      break;
+    }
+  }
+  if (!chosenLevelMap) {
+    // Fallback to whichever version group has the most entries
+    let bestSize = 0;
+    for (const map of levelByVersion.values()) {
+      if (map.size > bestSize) {
+        bestSize = map.size;
+        chosenLevelMap = map;
+      }
+    }
+  }
+
+  const levelUpMoves: PokemonLearnMove[] = chosenLevelMap
+    ? Array.from(chosenLevelMap.entries())
+        .map(([slug, level]) => ({
+          slug,
+          name: formatPokemonName(slug),
+          level,
+          type: moveTypeMap.get(slug.toLowerCase()),
+        }))
+        .sort((a, b) => {
+          const la = a.level ?? 0;
+          const lb = b.level ?? 0;
+          if (la !== lb) return la - lb;
+          return a.name.localeCompare(b.name);
+        })
+    : [];
+
+  const machineMoves: PokemonLearnMove[] = Array.from(machineSet)
+    .map((slug) => ({
+      slug,
+      name: formatPokemonName(slug),
+      type: moveTypeMap.get(slug.toLowerCase()),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+  return { levelUpMoves, machineMoves };
+}
+
 function cleanFlavorText(text: string): string {
   return text.replace(/[\f\n\r]+/g, " ").replace(/\s+/g, " ").trim();
 }
@@ -346,6 +511,7 @@ export async function fetchPokemonDetail(id: number): Promise<PokemonDetail> {
     types: { slot: number; type: { name: PokemonTypeKey } }[];
     stats: { base_stat: number; stat: { name: string } }[];
     abilities: { is_hidden: boolean; ability: { name: string } }[];
+    moves?: RawPokemonMoveEntry[];
     cries?: { latest?: string; legacy?: string };
   };
 
@@ -465,6 +631,8 @@ export async function fetchPokemonDetail(id: number): Promise<PokemonDetail> {
     value: s.base_stat,
   }));
 
+  const { levelUpMoves, machineMoves } = parsePokemonLearnset(pData.moves);
+
   const detail: PokemonDetail = {
     id: pData.id,
     name: pData.name,
@@ -492,6 +660,8 @@ export async function fetchPokemonDetail(id: number): Promise<PokemonDetail> {
     isMega: isMegaForm,
     baseSpeciesId: isMegaForm ? baseSpeciesId : undefined,
     megaForms: speciesMegaForms,
+    levelUpMoves,
+    machineMoves,
   };
 
   detailCache.set(id, detail);
@@ -536,6 +706,9 @@ export async function fetchMoveDetail(moveName: string): Promise<PokemonMoveData
     effect_chance?: number | null;
     type: { name: PokemonTypeKey };
     damage_class: { name: MoveCategory };
+    target?: { name: string };
+    meta?: RawPokeApiMoveMeta | null;
+    stat_changes?: RawPokeApiStatChange[];
     effect_entries?: {
       short_effect: string;
       effect: string;
@@ -575,14 +748,44 @@ export async function fetchMoveDetail(moveName: string): Promise<PokemonMoveData
         );
         return;
       }
-      const flavorEntry = data.flavor_text_entries?.find((f) =>
+      // Prefer the most recent flavor_text_entries entry for native ES / JA descriptions
+      const flavorEntries = (data.flavor_text_entries ?? []).filter((f) =>
         codes.includes(f.language.name.toLowerCase())
       );
-      if (flavorEntry?.flavor_text) {
-        effectByLang[langKey] = cleanFlavorText(flavorEntry.flavor_text);
+      const latestFlavor = flavorEntries[flavorEntries.length - 1];
+      if (latestFlavor?.flavor_text) {
+        effectByLang[langKey] = cleanFlavorText(latestFlavor.flavor_text);
       }
     }
   );
+
+  const metaParams = {
+    power: data.power,
+    category: data.damage_class.name,
+    priority: data.priority ?? 0,
+    effectChance: data.effect_chance ?? null,
+    meta: data.meta ?? null,
+    statChanges: data.stat_changes ?? [],
+    targetName: data.target?.name,
+  };
+
+  // PokéAPI lacks native PT move entries — resolve curated PT / template translation / structured PT synthesis
+  if (!effectByLang.pt) {
+    effectByLang.pt = resolveMoveDescriptionPt(
+      data.name,
+      effectByLang.en,
+      metaParams
+    );
+  }
+  // Ensure EN / ES / JA also always have a localized description even for newer Gen 9 moves missing flavor text
+  (["en", "es", "ja"] as const).forEach((lk) => {
+    if (!effectByLang[lk]) {
+      effectByLang[lk] = synthesizeMoveDescription({
+        lang: lk,
+        ...metaParams,
+      });
+    }
+  });
 
   const moveData: PokemonMoveData = {
     id: data.name,
@@ -598,6 +801,7 @@ export async function fetchMoveDetail(moveName: string): Promise<PokemonMoveData
     effectByLang,
   };
 
+  moveTypeMap.set(key, data.type.name);
   moveDetailCache.set(key, moveData);
   return moveData;
 }

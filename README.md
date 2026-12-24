@@ -87,18 +87,24 @@ A **Pokédex — Prism Edition** reúne em uma única aplicação web tudo o que
 │       └── audio/           # Trilha padrão Fast Fight (CC0)
 └── src/
     ├── components/
+    │   ├── AbilityTooltipItem.tsx    # Tooltip descritivo de habilidades
     │   ├── BattleMoveVfx.tsx         # Motor de animações de golpes (Showdown FX)
+    │   ├── ChampionsPatchNotes.tsx   # Notas de atualização do Champions (v1.3.0)
     │   ├── DamageCalculator.tsx      # Calculadora de dano competitiva
     │   ├── EvolutionChain.tsx        # Linha evolutiva com setas, ícones de itens e Megas
     │   ├── ItemSelector.tsx          # Seletor de itens com ícones oficiais
+    │   ├── LanguageSelector.tsx      # Seletor de idioma (PT / EN / ES / JA)
     │   ├── MegaEmblemIcon.tsx        # Emblema prismático de Mega Evolução
     │   ├── MoveHoverTooltip.tsx      # Tooltip de golpes (dano, precisão e efeitos)
+    │   ├── PokeballFallback.tsx      # Fallback vetorial de Pokébola
     │   ├── PokeballTransitionVfx.tsx # Animação de arremesso e raio de recolhimento
+    │   ├── PokemonCard.tsx           # Card prismático da grade principal
     │   ├── PokemonDetailModal.tsx    # Modal completo + animação de Mega Evolução
     │   ├── PokemonPickerModal.tsx    # Janela de troca rápida de Pokémon
     │   ├── RandomBattleArena.tsx     # Arena 1v1 completa contra IA
     │   └── TypeIcon.tsx              # 18 ícones circulares estilo Pokémon TCG
     ├── data/
+    │   ├── abilityTranslationsPt.ts  # Traduções de habilidades em português
     │   ├── championsDexData.ts       # Catálogo ChampionsDex (Patch 1.3.0)
     │   ├── championsOverrides.ts     # Regras e ajustes específicos do Champions
     │   ├── damageData.ts             # Natures, itens e metadados de combate
@@ -111,11 +117,16 @@ A **Pokédex — Prism Edition** reúne em uma única aplicação web tudo o que
     │   └── translations.ts           # Traduções PT, EN, ES e JA
     ├── services/
     │   └── pokeapi.ts                # Cliente PokéAPI com cache, evoluções e Megas
-    └── utils/
-        ├── battleAi.ts               # IAs Run & Bun Tactical e Expectimax
-        ├── battleAudio.ts            # Engine de música e efeitos sonoros
-        ├── battleEngine.ts           # Motor de turnos e linha do tempo de batalha
-        └── damageCalc.ts             # Fórmula oficial de cálculo de dano
+    ├── types/
+    │   └── pokemon.ts                # Tipagens TypeScript da aplicação
+    ├── utils/
+    │   ├── battleAi.ts               # IAs Run & Bun Tactical e Expectimax
+    │   ├── battleAudio.ts            # Engine de música e efeitos sonoros
+    │   ├── battleEngine.ts           # Motor de turnos e linha do tempo de batalha
+    │   ├── damageCalc.ts             # Fórmula oficial de cálculo de dano
+    │   └── sound.ts                  # Efeitos sonoros de navegação da interface
+    ├── App.tsx                       # Shell principal, navegação e filtros
+    └── index.css                     # Estilos Tailwind v4, brilho prismático e animações
 ```
 
 ---

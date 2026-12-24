@@ -67,6 +67,15 @@ export interface EvolutionStage {
   baseSpeciesId?: number;
 }
 
+export interface PokemonLearnMove {
+  slug: string;
+  name: string;
+  /** Level at which the move is learned (0 = on evolution / reminder) */
+  level?: number;
+  /** Elemental type of the move, populated from PokéAPI type endpoints */
+  type?: PokemonTypeKey;
+}
+
 export interface PokemonDetail {
   id: number;
   name: string;
@@ -88,4 +97,6 @@ export interface PokemonDetail {
   isMega?: boolean;
   baseSpeciesId?: number;
   megaForms?: EvolutionStage[];
+  levelUpMoves?: PokemonLearnMove[];
+  machineMoves?: PokemonLearnMove[];
 }

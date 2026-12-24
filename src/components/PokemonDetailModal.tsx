@@ -23,6 +23,7 @@ import { AbilityTooltipItem } from "./AbilityTooltipItem";
 import { EvolutionChain } from "./EvolutionChain";
 import { MegaEmblemIcon } from "./MegaEmblemIcon";
 import { PokeballFallback } from "./PokeballFallback";
+import { PokemonMovesSection } from "./PokemonMovesSection";
 import { TypeIcon } from "./TypeIcon";
 
 interface PokemonDetailModalProps {
@@ -666,6 +667,19 @@ export function PokemonDetailModal({
                     onHover={onHover}
                   />
                 </div>
+              )}
+
+              {/* Learned Moves (Level Up & TM / HM) */}
+              {((detail.levelUpMoves && detail.levelUpMoves.length > 0) ||
+                (detail.machineMoves && detail.machineMoves.length > 0)) && (
+                <PokemonMovesSection
+                  key={`moves-${detail.id}`}
+                  levelUpMoves={detail.levelUpMoves ?? []}
+                  machineMoves={detail.machineMoves ?? []}
+                  lang={lang}
+                  levelPrefix={t.levelPrefix}
+                  isChampions={isChampions}
+                />
               )}
             </div>
           )}

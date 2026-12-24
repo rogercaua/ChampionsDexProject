@@ -7,21 +7,25 @@ import {
   MapPin,
   Music,
   RotateCcw,
+  ScrollText,
   Shield,
   Shuffle,
   Skull,
+  SlidersHorizontal,
   Snowflake,
   Sparkles,
   Sun,
   Swords,
   Trophy,
+  Users,
   Volume2,
   VolumeX,
   Wind,
   Zap,
 } from "lucide-react";
 import { NATURES } from "../data/damageData";
-import { TYPE_META_MAP } from "../data/pokemonConstants";
+import { computeTypeMultiplier, TYPE_META_MAP } from "../data/pokemonConstants";
+import type { PokemonTypeKey } from "../types/pokemon";
 import { getMoveFxRecipe } from "../data/showdownMoveFx";
 import {
   buildBattlePokemon,
@@ -184,6 +188,308 @@ const RANDOM_ARENA_LABEL: Record<Language, string> = {
   ja: "ランダム会場",
 };
 
+const BATTLE_MOVE_TYPE_STYLES: Record<
+  PokemonTypeKey,
+  { enabled: string; badge: string }
+> = {
+  normal: {
+    enabled:
+      "bg-zinc-500/12 border-zinc-400/35 hover:bg-zinc-500/22 hover:border-zinc-300/65",
+    badge: "text-zinc-200",
+  },
+  fire: {
+    enabled:
+      "bg-orange-500/14 border-orange-400/40 hover:bg-orange-500/24 hover:border-orange-300/75",
+    badge: "text-orange-200",
+  },
+  water: {
+    enabled:
+      "bg-sky-500/14 border-sky-400/40 hover:bg-sky-500/24 hover:border-sky-300/75",
+    badge: "text-sky-200",
+  },
+  electric: {
+    enabled:
+      "bg-yellow-400/14 border-yellow-400/40 hover:bg-yellow-400/24 hover:border-yellow-300/75",
+    badge: "text-yellow-200",
+  },
+  grass: {
+    enabled:
+      "bg-emerald-500/14 border-emerald-400/40 hover:bg-emerald-500/24 hover:border-emerald-300/75",
+    badge: "text-emerald-200",
+  },
+  ice: {
+    enabled:
+      "bg-cyan-400/14 border-cyan-300/40 hover:bg-cyan-400/24 hover:border-cyan-200/75",
+    badge: "text-cyan-200",
+  },
+  fighting: {
+    enabled:
+      "bg-red-500/14 border-red-400/40 hover:bg-red-500/24 hover:border-red-300/75",
+    badge: "text-red-200",
+  },
+  poison: {
+    enabled:
+      "bg-purple-500/16 border-purple-400/42 hover:bg-purple-500/26 hover:border-purple-300/75",
+    badge: "text-purple-200",
+  },
+  ground: {
+    enabled:
+      "bg-amber-500/14 border-amber-400/40 hover:bg-amber-500/24 hover:border-amber-300/75",
+    badge: "text-amber-200",
+  },
+  flying: {
+    enabled:
+      "bg-blue-400/14 border-blue-300/40 hover:bg-blue-400/24 hover:border-blue-200/75",
+    badge: "text-blue-200",
+  },
+  psychic: {
+    enabled:
+      "bg-pink-500/14 border-pink-400/40 hover:bg-pink-500/24 hover:border-pink-300/75",
+    badge: "text-pink-200",
+  },
+  bug: {
+    enabled:
+      "bg-lime-500/14 border-lime-400/40 hover:bg-lime-500/24 hover:border-lime-300/75",
+    badge: "text-lime-200",
+  },
+  rock: {
+    enabled:
+      "bg-stone-500/18 border-amber-200/35 hover:bg-stone-500/28 hover:border-amber-200/65",
+    badge: "text-amber-100",
+  },
+  ghost: {
+    enabled:
+      "bg-violet-500/16 border-violet-400/42 hover:bg-violet-500/26 hover:border-violet-300/75",
+    badge: "text-violet-200",
+  },
+  dragon: {
+    enabled:
+      "bg-indigo-500/16 border-indigo-400/42 hover:bg-indigo-500/26 hover:border-indigo-300/75",
+    badge: "text-indigo-200",
+  },
+  dark: {
+    enabled:
+      "bg-slate-600/22 border-slate-400/40 hover:bg-slate-600/34 hover:border-slate-300/70",
+    badge: "text-slate-200",
+  },
+  steel: {
+    enabled:
+      "bg-slate-400/14 border-slate-300/40 hover:bg-slate-400/24 hover:border-slate-200/70",
+    badge: "text-slate-100",
+  },
+  fairy: {
+    enabled:
+      "bg-rose-400/14 border-rose-300/40 hover:bg-rose-400/24 hover:border-rose-200/75",
+    badge: "text-rose-200",
+  },
+};
+
+const AI_TRAINER_NAMES = [
+  "Cynthia",
+  "Red",
+  "Blue",
+  "Steven",
+  "Lance",
+  "Leon",
+  "Nemona",
+  "Volo",
+  "N",
+  "Iris",
+  "Raihan",
+  "Kieran",
+  "Diantha",
+  "Wallace",
+  "Sabrina",
+  "Giovanni",
+  "Misty",
+  "Erika",
+  "Clair",
+  "Alder",
+  "Kukui",
+  "Arven",
+  "Penny",
+  "Silver",
+  "Barry",
+  "Wally",
+] as const;
+
+function pickRandomAiTrainerName(exclude?: string): string {
+  const pool = exclude
+    ? AI_TRAINER_NAMES.filter((name) => name !== exclude)
+    : [...AI_TRAINER_NAMES];
+  return pool[Math.floor(Math.random() * pool.length)] ?? AI_TRAINER_NAMES[0];
+}
+
+const POSSIBLE_ITEMS_BY_KEY: Record<string, string[]> = {
+  "great-tusk": ["Booster Energy", "Heavy-Duty Boots", "Leftovers", "Rocky Helmet"],
+  gholdengo: ["Air Balloon", "Choice Scarf", "Choice Specs", "Leftovers"],
+  kingambit: ["Black Glasses", "Heavy-Duty Boots", "Leftovers", "Lum Berry"],
+  dragapult: ["Choice Band", "Choice Specs", "Heavy-Duty Boots", "Leftovers"],
+  "raging-bolt": ["Booster Energy", "Choice Specs", "Heavy-Duty Boots", "Leftovers"],
+  kyurem: ["Choice Specs", "Heavy-Duty Boots", "Loaded Dice", "Never-Melt Ice"],
+  gliscor: ["Heavy-Duty Boots", "Leftovers", "Toxic Orb"],
+  alomomola: ["Assault Vest", "Heavy-Duty Boots", "Leftovers", "Rocky Helmet"],
+  "tornadus-therian": ["Assault Vest", "Choice Specs", "Heavy-Duty Boots", "Rocky Helmet"],
+  zamazenta: ["Choice Band", "Heavy-Duty Boots", "Leftovers", "Life Orb"],
+  "ogerpon-wellspring": ["Wellspring Mask"],
+  "iron-valiant": ["Booster Energy", "Choice Specs", "Expert Belt", "Life Orb"],
+  "roaring-moon": ["Booster Energy", "Choice Band", "Heavy-Duty Boots", "Leftovers"],
+  "landorus-therian": ["Choice Scarf", "Leftovers", "Rocky Helmet", "Soft Sand"],
+  "ting-lu": ["Heavy-Duty Boots", "Leftovers", "Red Card", "Rocky Helmet"],
+  "slowking-galar": ["Assault Vest", "Black Sludge", "Heavy-Duty Boots", "Shuca Berry"],
+  rillaboom: ["Assault Vest", "Choice Band", "Life Orb", "Terrain Extender"],
+  corviknight: ["Heavy-Duty Boots", "Leftovers", "Rocky Helmet", "Shed Shell"],
+  pelipper: ["Choice Specs", "Damp Rock", "Heavy-Duty Boots", "Rocky Helmet"],
+  barraskewda: ["Choice Band", "Heavy-Duty Boots", "Life Orb", "Mystic Water"],
+  torkoal: ["Charcoal", "Heat Rock", "Heavy-Duty Boots", "Leftovers"],
+  "walking-wake": ["Booster Energy", "Choice Specs", "Heavy-Duty Boots", "Life Orb"],
+  hatterene: ["Assault Vest", "Focus Sash", "Leftovers", "Rocky Helmet"],
+  cinderace: ["Choice Band", "Heavy-Duty Boots", "Life Orb", "Protective Pads"],
+  clefable: ["Heavy-Duty Boots", "Leftovers", "Life Orb", "Rocky Helmet"],
+  toxapex: ["Black Sludge", "Heavy-Duty Boots", "Leftovers", "Rocky Helmet"],
+  tyranitar: ["Assault Vest", "Choice Band", "Leftovers", "Smooth Rock"],
+  excadrill: ["Air Balloon", "Focus Sash", "Leftovers", "Life Orb"],
+  zapdos: ["Choice Specs", "Heavy-Duty Boots", "Leftovers", "Rocky Helmet"],
+  "samurott-hisui": ["Assault Vest", "Choice Scarf", "Focus Sash", "Heavy-Duty Boots"],
+};
+
+function calcSpeedAt(
+  base: number,
+  level: number,
+  iv: number,
+  ev: number,
+  natureMult: number
+): number {
+  return Math.floor(
+    (Math.floor(((2 * base + iv + Math.floor(ev / 4)) * level) / 100) + 5) *
+      natureMult
+  );
+}
+
+function stageMultiplier(stage: number): number {
+  if (stage >= 0) return (2 + stage) / 2;
+  return 2 / (2 - stage);
+}
+
+function getOpponentSpeedIntel(
+  pokemon: BattlePokemonState,
+  weather: BattleWeather
+) {
+  const baseSpeed =
+    pokemon.detail.stats.find((s) => s.key === "speed")?.value ?? 80;
+  const level = pokemon.level || 100;
+
+  const min = calcSpeedAt(baseSpeed, level, 0, 0, 0.9);
+  const neutral0 = calcSpeedAt(baseSpeed, level, 31, 0, 1.0);
+  const max = calcSpeedAt(baseSpeed, level, 31, 252, 1.1);
+
+  const possibleItems =
+    POSSIBLE_ITEMS_BY_KEY[pokemon.templateKey] ?? [
+      "Heavy-Duty Boots",
+      "Leftovers",
+      "Choice Scarf",
+      "Life Orb",
+    ];
+  const hasScarfPossibility =
+    pokemon.itemId !== null && possibleItems.includes("Choice Scarf");
+  const scarfMax = hasScarfPossibility ? Math.floor(max * 1.5) : null;
+
+  let liveMult = 1;
+  const liveReasons: string[] = [];
+
+  if (pokemon.stages.speed !== 0) {
+    liveMult *= stageMultiplier(pokemon.stages.speed);
+    liveReasons.push(
+      `${pokemon.stages.speed > 0 ? `+${pokemon.stages.speed}` : pokemon.stages.speed} Spe`
+    );
+  }
+  if (pokemon.status === "paralyze") {
+    liveMult *= 0.5;
+    liveReasons.push("PAR ×0.5");
+  }
+  if (weather === "rain" && pokemon.abilitySlug === "swift-swim") {
+    liveMult *= 2;
+    liveReasons.push("Swift Swim ×2");
+  }
+  if (weather === "sand" && pokemon.abilitySlug === "sand-rush") {
+    liveMult *= 2;
+    liveReasons.push("Sand Rush ×2");
+  }
+
+  return {
+    baseSpeed,
+    min,
+    neutral0,
+    max,
+    scarfMax,
+    possibleItems,
+    hasLiveMod: liveReasons.length > 0,
+    liveMin: Math.floor(min * liveMult),
+    liveMax: Math.floor(max * liveMult),
+    liveReasons,
+  };
+}
+
+const OPPONENT_TIP_COPY: Record<
+  Language,
+  {
+    speedRange: string;
+    baseSpe: string;
+    minLabel: string;
+    neutralLabel: string;
+    maxLabel: string;
+    scarfMax: string;
+    liveSpeed: string;
+    possibleItems: string;
+    itemRemoved: string;
+  }
+> = {
+  pt: {
+    speedRange: "SPD (Velocidade) Estimada",
+    baseSpe: "Base",
+    minLabel: "Mín (0 IV · 0 EV · -Spe)",
+    neutralLabel: "Neutro (31 IV · 0 EV)",
+    maxLabel: "Máx (31 IV · 252 EV · +Spe)",
+    scarfMax: "Com Choice Scarf (máx.)",
+    liveSpeed: "SPD atual c/ modificadores",
+    possibleItems: "Possíveis Itens",
+    itemRemoved: "Sem item (removido)",
+  },
+  en: {
+    speedRange: "Estimated SPD (Speed)",
+    baseSpe: "Base",
+    minLabel: "Min (0 IV · 0 EV · -Spe)",
+    neutralLabel: "Neutral (31 IV · 0 EV)",
+    maxLabel: "Max (31 IV · 252 EV · +Spe)",
+    scarfMax: "With Choice Scarf (max)",
+    liveSpeed: "Current SPD w/ modifiers",
+    possibleItems: "Possible Items",
+    itemRemoved: "No item (knocked off)",
+  },
+  es: {
+    speedRange: "SPD (Velocidad) Estimada",
+    baseSpe: "Base",
+    minLabel: "Mín (0 IV · 0 EV · -Vel)",
+    neutralLabel: "Neutro (31 IV · 0 EV)",
+    maxLabel: "Máx (31 IV · 252 EV · +Vel)",
+    scarfMax: "Con Choice Scarf (máx.)",
+    liveSpeed: "SPD actual c/ modificadores",
+    possibleItems: "Posibles Objetos",
+    itemRemoved: "Sin objeto (retirado)",
+  },
+  ja: {
+    speedRange: "想定すばやさ (SPD) 範囲",
+    baseSpe: "種族値",
+    minLabel: "最遅 (0IV・0EV・下降)",
+    neutralLabel: "無振り (31IV・0EV)",
+    maxLabel: "最速 (31IV・252EV・上昇)",
+    scarfMax: "スカーフ込み最速",
+    liveSpeed: "補正込み実数値範囲",
+    possibleItems: "想定持ち物",
+    itemRemoved: "持ち物なし（消失）",
+  },
+};
+
 const BATTLE_COPY: Record<
   Language,
   {
@@ -201,6 +507,7 @@ const BATTLE_COPY: Record<
     randomPreset: string;
     moves: string;
     bench: string;
+    benchShort: string;
     switchRequired: string;
     victory: string;
     defeat: string;
@@ -211,6 +518,7 @@ const BATTLE_COPY: Record<
     wishPending: string;
     fainted: string;
     healthy: string;
+    activeNow: string;
     nature: string;
     status: string;
     types: string;
@@ -223,6 +531,15 @@ const BATTLE_COPY: Record<
     rain: string;
     sun: string;
     sand: string;
+    settings: string;
+    stage: string;
+    team: string;
+    format: string;
+    aiEngine: string;
+    music: string;
+    immune: string;
+    keysHint: string;
+    resolvingTurn: string;
   }
 > = {
   pt: {
@@ -240,6 +557,7 @@ const BATTLE_COPY: Record<
     randomPreset: "Time aleatório",
     moves: "Golpes",
     bench: "Equipe (trocar)",
+    benchShort: "Equipe",
     switchRequired: "Escolha o próximo Pokémon para entrar em campo!",
     victory: "Vitória!",
     defeat: "Derrota!",
@@ -250,6 +568,7 @@ const BATTLE_COPY: Record<
     wishPending: "Wish ativo",
     fainted: "Desmaiado",
     healthy: "Saudável",
+    activeNow: "Em campo",
     nature: "Nature",
     status: "Status",
     types: "Tipo",
@@ -262,6 +581,15 @@ const BATTLE_COPY: Record<
     rain: "Chuva",
     sun: "Sol",
     sand: "Areia",
+    settings: "Configurar",
+    stage: "Cenário",
+    team: "Time",
+    format: "Formato",
+    aiEngine: "IA",
+    music: "Música",
+    immune: "Imune",
+    keysHint: "Atalhos: teclas 1–4",
+    resolvingTurn: "Em ação...",
   },
   en: {
     heading: "Random Battle 1v1",
@@ -278,6 +606,7 @@ const BATTLE_COPY: Record<
     randomPreset: "Random team",
     moves: "Moves",
     bench: "Team (switch)",
+    benchShort: "Team",
     switchRequired: "Pick the next Pokémon to send out!",
     victory: "Victory!",
     defeat: "Defeat!",
@@ -288,6 +617,7 @@ const BATTLE_COPY: Record<
     wishPending: "Wish pending",
     fainted: "Fainted",
     healthy: "Healthy",
+    activeNow: "Active",
     nature: "Nature",
     status: "Status",
     types: "Type",
@@ -300,6 +630,15 @@ const BATTLE_COPY: Record<
     rain: "Rain",
     sun: "Sun",
     sand: "Sand",
+    settings: "Settings",
+    stage: "Stage",
+    team: "Team",
+    format: "Format",
+    aiEngine: "AI",
+    music: "Music",
+    immune: "Immune",
+    keysHint: "Keys: 1–4",
+    resolvingTurn: "In action...",
   },
   es: {
     heading: "Random Battle 1v1",
@@ -316,6 +655,7 @@ const BATTLE_COPY: Record<
     randomPreset: "Equipo aleatorio",
     moves: "Movimientos",
     bench: "Equipo (cambiar)",
+    benchShort: "Equipo",
     switchRequired: "¡Elige el siguiente Pokémon!",
     victory: "¡Victoria!",
     defeat: "¡Derrota!",
@@ -326,6 +666,7 @@ const BATTLE_COPY: Record<
     wishPending: "Wish activo",
     fainted: "Debilitado",
     healthy: "Sano",
+    activeNow: "En campo",
     nature: "Naturaleza",
     status: "Estado",
     types: "Tipo",
@@ -338,6 +679,15 @@ const BATTLE_COPY: Record<
     rain: "Lluvia",
     sun: "Sol",
     sand: "Arena",
+    settings: "Ajustes",
+    stage: "Escenario",
+    team: "Equipo",
+    format: "Formato",
+    aiEngine: "IA",
+    music: "Música",
+    immune: "Inmune",
+    keysHint: "Teclas: 1–4",
+    resolvingTurn: "En acción...",
   },
   ja: {
     heading: "ランダムバトル 1v1",
@@ -354,6 +704,7 @@ const BATTLE_COPY: Record<
     randomPreset: "ランダム構築",
     moves: "技",
     bench: "控え（交代）",
+    benchShort: "控え",
     switchRequired: "次に出すポケモンを選んでください！",
     victory: "勝利！",
     defeat: "敗北…",
@@ -364,6 +715,7 @@ const BATTLE_COPY: Record<
     wishPending: "ねがいごと待機",
     fainted: "ひんし",
     healthy: "良好",
+    activeNow: "出場中",
     nature: "性格",
     status: "状態",
     types: "タイプ",
@@ -376,6 +728,15 @@ const BATTLE_COPY: Record<
     rain: "雨",
     sun: "晴れ",
     sand: "砂嵐",
+    settings: "設定",
+    stage: "会場",
+    team: "チーム",
+    format: "形式",
+    aiEngine: "AI",
+    music: "BGM",
+    immune: "無効",
+    keysHint: "キー: 1〜4",
+    resolvingTurn: "行動中...",
   },
 };
 
@@ -514,10 +875,10 @@ function AnimatedFighterSprite({
       alt={pokemon.name}
       referrerPolicy="no-referrer"
       onError={() => setStep((s) => s + 1)}
-      className={`select-none transition-opacity duration-200 drop-shadow-[0_14px_22px_rgba(0,0,0,0.8)] ${
+      className={`select-none transition-opacity duration-200 drop-shadow-[0_14px_22px_rgba(0,0,0,0.82)] ${
         isGif
-          ? "w-28 h-28 sm:w-36 sm:h-36 object-contain scale-110 [image-rendering:pixelated]"
-          : "w-28 h-28 sm:w-36 sm:h-36 object-contain"
+          ? "w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 object-contain scale-105 sm:scale-110 [image-rendering:pixelated]"
+          : "w-24 h-24 sm:w-32 sm:h-32 lg:w-36 lg:h-36 object-contain"
       } ${!isGif && side === "player" ? "scale-x-[-1]" : ""} ${
         pokemon.fainted ? "opacity-20 translate-y-4 grayscale" : ""
       }`}
@@ -538,18 +899,38 @@ function WeatherBadge({
   const c = BATTLE_COPY[lang];
   const cfg =
     weather === "rain"
-      ? { icon: CloudRain, label: c.rain, cls: "border-sky-400/45 bg-sky-500/18 text-sky-200" }
+      ? {
+          icon: CloudRain,
+          label: c.rain,
+          boxCls: "border-sky-400/75 shadow-[0_6px_22px_rgba(2,132,199,0.45)]",
+          iconCls: "text-sky-300",
+          turnCls: "bg-sky-500/28 text-sky-100 border-sky-400/50",
+        }
       : weather === "sun"
-      ? { icon: Sun, label: c.sun, cls: "border-amber-400/45 bg-amber-500/18 text-amber-200" }
-      : { icon: Wind, label: c.sand, cls: "border-yellow-600/50 bg-yellow-700/20 text-amber-200" };
+      ? {
+          icon: Sun,
+          label: c.sun,
+          boxCls: "border-amber-400/80 shadow-[0_6px_22px_rgba(217,119,6,0.48)]",
+          iconCls: "text-amber-300",
+          turnCls: "bg-amber-500/28 text-amber-100 border-amber-400/55",
+        }
+      : {
+          icon: Wind,
+          label: c.sand,
+          boxCls: "border-yellow-500/80 shadow-[0_6px_22px_rgba(161,98,7,0.48)]",
+          iconCls: "text-yellow-300",
+          turnCls: "bg-yellow-500/28 text-yellow-100 border-yellow-400/55",
+        };
   const Icon = cfg.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-medium backdrop-blur-sm ${cfg.cls}`}
+      className={`inline-flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-full border bg-[#090910]/90 text-white text-xs font-semibold tracking-wide backdrop-blur-md ${cfg.boxCls}`}
     >
-      <Icon className="w-3.5 h-3.5" />
-      {cfg.label}
-      <span className="font-[var(--font-mono)] text-[10px] opacity-80 tabular-nums">
+      <Icon className={`w-4 h-4 shrink-0 ${cfg.iconCls}`} />
+      <span>{cfg.label}</span>
+      <span
+        className={`font-[var(--font-mono)] text-[11px] font-bold px-1.5 py-0.5 rounded-full border leading-none tabular-nums ${cfg.turnCls}`}
+      >
         {turns}
       </span>
     </span>
@@ -754,6 +1135,218 @@ function TeamMemberHoverCard({
   );
 }
 
+/**
+ * Non-clipped portal hover card for the active opponent Pokémon:
+ * Shows Speed (SPD) range across different Natures / IVs / EVs and plausible Smogon items
+ * without ever leaking the AI's hidden held item.
+ */
+function OpponentHoverCard({
+  pokemon,
+  weather,
+  trainerName,
+  lang,
+  className,
+  children,
+}: {
+  pokemon: BattlePokemonState;
+  weather: BattleWeather;
+  trainerName: string;
+  lang: Language;
+  className?: string;
+  children: ReactNode;
+}) {
+  const t = TRANSLATIONS[lang];
+  const c = BATTLE_COPY[lang];
+  const tip = OPPONENT_TIP_COPY[lang];
+  const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState<{ top: number; left: number; below: boolean } | null>(null);
+  const anchorRef = useRef<HTMLDivElement | null>(null);
+
+  const updatePos = () => {
+    const el = anchorRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const width = 304;
+    const left = Math.max(
+      12,
+      Math.min(window.innerWidth - width - 12, rect.left + rect.width / 2 - width / 2)
+    );
+    const below = rect.top < 275;
+    setCoords({
+      top: below ? rect.bottom + 8 : rect.top - 8,
+      left,
+      below,
+    });
+  };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    updatePos();
+    const onScroll = () => updatePos();
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [open]);
+
+  const intel = getOpponentSpeedIntel(pokemon, weather);
+  const hpPct = Math.max(0, Math.min(100, Math.round((pokemon.currentHp / pokemon.maxHp) * 100)));
+
+  return (
+    <div
+      ref={anchorRef}
+      className={className}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+    >
+      {children}
+      {open &&
+        coords &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="tooltip"
+            style={{
+              position: "fixed",
+              left: coords.left,
+              top: coords.top,
+              transform: coords.below ? "translateY(0)" : "translateY(-100%)",
+              width: 304,
+            }}
+            className="z-[80] pointer-events-none rounded-2xl bg-[#0c0c14]/98 border border-amber-400/30 shadow-[0_22px_55px_rgba(0,0,0,0.92)] p-3.5 backdrop-blur-md flex flex-col gap-2.5 text-left"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#1f1f2d]">
+              <div className="flex items-center gap-2 min-w-0">
+                <img
+                  src={pokemon.animatedFront}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={(e) => {
+                    e.currentTarget.src = pokemon.sprite;
+                  }}
+                  className="w-9 h-9 object-contain shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-white truncate">
+                      {pokemon.name}
+                    </span>
+                    <span className="font-[var(--font-mono)] text-[10px] text-zinc-500">
+                      Lv.{pokemon.level}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                    {pokemon.types.map((tp) => (
+                      <span
+                        key={tp}
+                        className="inline-flex items-center gap-1 text-[10px] font-medium"
+                        style={{ color: TYPE_META_MAP[tp].color }}
+                      >
+                        <TypeIcon type={tp} className="w-3.5 h-3.5 shrink-0" />
+                        {t.types[tp]}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <div className="text-[10px] font-semibold text-amber-300 truncate max-w-[82px]">
+                  {trainerName}
+                </div>
+                <div className="font-[var(--font-mono)] text-[11px] font-semibold text-zinc-200 tabular-nums">
+                  {hpPct}%
+                </div>
+              </div>
+            </div>
+
+            {/* Ability */}
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="text-zinc-500">{c.ability}</span>
+              <span className="text-zinc-200 font-medium">{pokemon.abilityName}</span>
+            </div>
+
+            {/* SPD (Speed) Range Box */}
+            <div className="rounded-xl bg-[#13131f] border border-[#242436] p-2.5 flex flex-col gap-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-semibold text-cyan-300">
+                  {tip.speedRange}
+                </span>
+                <span className="font-[var(--font-mono)] text-xs font-bold text-white tabular-nums">
+                  {intel.min} – {intel.max}
+                </span>
+              </div>
+
+              <div className="flex flex-col gap-1 text-[10px] font-[var(--font-mono)] tabular-nums border-t border-[#222234] pt-1.5">
+                <div className="flex items-center justify-between text-zinc-400">
+                  <span className="font-sans">{tip.minLabel}</span>
+                  <span className="text-zinc-200">{intel.min}</span>
+                </div>
+                <div className="flex items-center justify-between text-zinc-400">
+                  <span className="font-sans">{tip.neutralLabel}</span>
+                  <span className="text-zinc-200">{intel.neutral0}</span>
+                </div>
+                <div className="flex items-center justify-between text-zinc-400">
+                  <span className="font-sans">{tip.maxLabel}</span>
+                  <span className="text-white font-semibold">{intel.max}</span>
+                </div>
+                {intel.scarfMax && (
+                  <div className="flex items-center justify-between text-amber-300/90 pt-0.5">
+                    <span className="font-sans">{tip.scarfMax}</span>
+                    <span className="font-semibold">{intel.scarfMax}</span>
+                  </div>
+                )}
+              </div>
+
+              {intel.hasLiveMod && (
+                <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-[#222234] text-[10px]">
+                  <span className="text-emerald-300 truncate">
+                    {tip.liveSpeed} ({intel.liveReasons.join(", ")})
+                  </span>
+                  <span className="font-[var(--font-mono)] font-bold text-emerald-200 tabular-nums shrink-0">
+                    {intel.liveMin} – {intel.liveMax}
+                  </span>
+                </div>
+              )}
+
+              <div className="text-[9px] text-zinc-500 font-[var(--font-mono)]">
+                {tip.baseSpe} SPD: {intel.baseSpeed}
+              </div>
+            </div>
+
+            {/* Possible Held Items (Fog-of-war preserved) */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[10px] font-medium text-zinc-400">
+                {tip.possibleItems}
+              </span>
+              {pokemon.itemId === null ? (
+                <span className="text-[11px] text-zinc-500 italic">
+                  {tip.itemRemoved}
+                </span>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {intel.possibleItems.map((itemName) => (
+                    <span
+                      key={itemName}
+                      className="px-2 py-0.5 rounded-md bg-[#161624] border border-[#2a2a3d] text-[10px] font-medium text-zinc-200"
+                    >
+                      {itemName}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}
+
 function TeamBalls({ team, activeIndex }: { team: BattlePokemonState[]; activeIndex: number }) {
   return (
     <div className="flex items-center gap-1" aria-hidden="true">
@@ -790,11 +1383,16 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
   const [themeIndex, setThemeIndex] = useState(0);
   const [playerPreset, setPlayerPreset] = useState<SmogonTeamPreset | null>(null);
   const [aiPreset, setAiPreset] = useState<SmogonTeamPreset | null>(null);
+  const [aiTrainerName, setAiTrainerName] = useState<string>(() =>
+    pickRandomAiTrainerName()
+  );
   const [battle, setBattle] = useState<BattleState | null>(null);
   const [resolving, setResolving] = useState(false);
   const [activeVfx, setActiveVfx] = useState<BattleMoveVfxEvent | null>(null);
   const [hitSide, setHitSide] = useState<BattleSide | null>(null);
   const [ballEvent, setBallEvent] = useState<BattleBallEvent | null>(null);
+  const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<"moves" | "bench" | "log">("moves");
 
   const initPrefs = battleAudio.getPrefs();
   const [musicEnabled, setMusicEnabled] = useState(initPrefs.musicEnabled);
@@ -806,7 +1404,8 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
     aKeys: [],
   });
   const localBallIdRef = useRef(5000);
-  const logEndRef = useRef<HTMLDivElement | null>(null);
+  const desktopLogEndRef = useRef<HTMLDivElement | null>(null);
+  const mobileLogEndRef = useRef<HTMLDivElement | null>(null);
   const vfxTimersRef = useRef<number[]>([]);
 
   const clearVfxTimers = () => {
@@ -941,6 +1540,7 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
     };
     setPlayerPreset(pGen.preset);
     setAiPreset(aGen.preset);
+    setAiTrainerName((prev) => pickRandomAiTrainerName(prev));
     setThemeIndex(resolveThemeIndex(arenaId));
     setBattle(createInitialBattleState(pGen.team, aGen.team, lang));
     setResolving(true);
@@ -975,8 +1575,21 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
   }, [selectedArenaId]);
 
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [battle?.log.length]);
+    desktopLogEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (mobileTab === "log") {
+      mobileLogEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [battle?.log.length, mobileTab]);
+
+  // Auto-switch mobile command deck to Bench when forced to send out a replacement
+  useEffect(() => {
+    if (battle?.phase === "player_switch_required") {
+      setMobileTab("bench");
+    } else if (battle?.phase === "playing" && mobileTab === "bench") {
+      setMobileTab("moves");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle?.phase]);
 
   const toggleMusic = () => {
     const next = !musicEnabled;
@@ -996,6 +1609,25 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
     battleAudio.setTrack(track);
     if (musicEnabled) battleAudio.unlockAndStartMusic();
   };
+
+  const keyboardActionRef = useRef<((idx: number) => void) | null>(null);
+
+  // Desktop keyboard shortcuts (keys 1-4) for fast move selection
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (document.activeElement?.tagName ?? "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const idx = ["1", "2", "3", "4"].indexOf(e.key);
+      if (idx === -1) return;
+      if (keyboardActionRef.current) {
+        e.preventDefault();
+        keyboardActionRef.current(idx);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   if (!battle) return null;
 
@@ -1096,70 +1728,98 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
     return true;
   };
 
-  return (
-    <section className="flex flex-col gap-6" aria-label={c.heading}>
-      {/* Arena Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
-        <div>
-          <h1 className="font-[var(--font-display)] text-[clamp(1.85rem,3.6vw,2.65rem)] font-bold tracking-tight text-white">
-            {c.heading}
-          </h1>
-          <p className="text-sm text-zinc-400 mt-1 max-w-2xl">
-            {c.subtitle}
-            {playerPreset && aiPreset && (
-              <span className="text-zinc-500 ml-2 font-[var(--font-mono)] text-xs">
-                {playerPreset.name[lang]} {c.vs} {aiPreset.name[lang]}
-              </span>
-            )}
-          </p>
-        </div>
+  keyboardActionRef.current = (idx: number) => {
+    const mv = pActive.moves[idx];
+    if (!mv || !canUseMove(mv)) return;
+    runAction({ type: "move", moveId: mv.id });
+  };
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {/* Arena Scene Selector */}
-          <div className="flex items-center h-9 px-2.5 rounded-xl bg-[#0e0e14] border border-[#22222f] gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-            <select
-              value={selectedArenaId}
-              onChange={(e) => setSelectedArenaId(e.target.value)}
-              aria-label={RANDOM_ARENA_LABEL[lang]}
-              className="bg-transparent text-xs text-zinc-200 focus:outline-none cursor-pointer"
-            >
-              <option value="random" className="bg-[#0e0e14]">
-                {RANDOM_ARENA_LABEL[lang]}
-              </option>
-              {ARENA_THEMES.map((sc) => (
-                <option key={sc.id} value={sc.id} className="bg-[#0e0e14]">
-                  {sc.name[lang]}
-                </option>
-              ))}
-            </select>
-          </div>
+  const playerAlive = battle.player.team.filter((m) => !m.fainted).length;
+  const aiAlive = battle.ai.team.filter((m) => !m.fainted).length;
+  const latestLog = battle.log[battle.log.length - 1];
 
-          {/* Team Preset Selector */}
+  const renderEffectivenessHint = (mv: BattleMoveMeta) => {
+    if (mv.category === "status") return null;
+    const mult = computeTypeMultiplier(mv.type, aActive.types);
+    if (mult === 1) return null;
+    if (mult === 0) {
+      return (
+        <span className="font-[var(--font-mono)] text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-900/90 border border-zinc-600/50 text-zinc-400">
+          0× · {c.immune}
+        </span>
+      );
+    }
+    if (mult >= 2) {
+      return (
+        <span className="font-[var(--font-mono)] text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 tabular-nums">
+          {mult}×
+        </span>
+      );
+    }
+    return (
+      <span className="font-[var(--font-mono)] text-[10px] font-medium px-1.5 py-0.5 rounded bg-rose-500/15 border border-rose-400/35 text-rose-300 tabular-nums">
+        {mult}×
+      </span>
+    );
+  };
+
+  const renderSettingsControls = (mobile: boolean) => {
+    const ctrlHeight = mobile ? "h-11" : "h-9";
+    return (
+      <div
+        className={
+          mobile
+            ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+            : "flex flex-wrap items-center gap-2"
+        }
+      >
+        {/* Arena Stage Selector */}
+        <label className={`flex items-center ${ctrlHeight} px-3 rounded-xl bg-[#111119] border border-[#232332] gap-2 min-w-0`}>
+          <MapPin className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
           <select
-            value={selectedPresetId}
-            onChange={(e) => setSelectedPresetId(e.target.value)}
-            aria-label={c.randomPreset}
-            className="h-9 px-3 rounded-xl bg-[#0e0e14] border border-[#22222f] text-xs text-zinc-200 focus:outline-none focus:border-zinc-400 cursor-pointer"
+            value={selectedArenaId}
+            onChange={(e) => setSelectedArenaId(e.target.value)}
+            aria-label={RANDOM_ARENA_LABEL[lang]}
+            className="w-full bg-transparent text-xs text-zinc-200 focus:outline-none cursor-pointer truncate"
           >
             <option value="random" className="bg-[#0e0e14]">
-              {c.randomPreset} ({SMOGON_TEAM_PRESETS.length})
+              {RANDOM_ARENA_LABEL[lang]}
             </option>
-            {SMOGON_TEAM_PRESETS.map((preset) => (
-              <option key={preset.id} value={preset.id} className="bg-[#0e0e14]">
-                {preset.name[lang]}
+            {ARENA_THEMES.map((sc) => (
+              <option key={sc.id} value={sc.id} className="bg-[#0e0e14]">
+                {sc.name[lang]}
               </option>
             ))}
           </select>
+        </label>
 
+        {/* Team Preset Selector */}
+        <select
+          value={selectedPresetId}
+          onChange={(e) => setSelectedPresetId(e.target.value)}
+          aria-label={c.randomPreset}
+          className={`${ctrlHeight} px-3 rounded-xl bg-[#111119] border border-[#232332] text-xs text-zinc-200 focus:outline-none focus:border-zinc-400 cursor-pointer`}
+        >
+          <option value="random" className="bg-[#0e0e14]">
+            {c.randomPreset} ({SMOGON_TEAM_PRESETS.length})
+          </option>
+          {SMOGON_TEAM_PRESETS.map((preset) => (
+            <option key={preset.id} value={preset.id} className="bg-[#0e0e14]">
+              {preset.name[lang]}
+            </option>
+          ))}
+        </select>
+
+        {/* Format + AI Engine row */}
+        <div className={mobile ? "flex items-center gap-2 sm:col-span-2 flex-wrap" : "flex items-center gap-2"}>
           {/* Team size toggle */}
-          <div className="flex items-center p-1 rounded-xl bg-[#0e0e14] border border-[#22222f]">
+          <div className={`flex items-center p-1 rounded-xl bg-[#111119] border border-[#232332] ${mobile ? "h-11" : "h-9"}`}>
             {([3, 6] as const).map((sz) => (
               <button
                 key={sz}
                 type="button"
                 onClick={() => setTeamSize(sz)}
-                className={`px-3 py-1 rounded-lg text-xs font-[var(--font-mono)] font-medium transition-colors cursor-pointer ${
+                className={`${mobile ? "h-9 px-3.5" : "h-7 px-3"} rounded-lg text-xs font-[var(--font-mono)] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   teamSize === sz
                     ? "bg-white text-[#050505]"
                     : "text-zinc-400 hover:text-white"
@@ -1171,54 +1831,43 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
           </div>
 
           {/* AI Engine toggle */}
-          <div className="flex items-center p-1 rounded-xl bg-[#0e0e14] border border-[#22222f]">
+          <div className={`flex items-center p-1 rounded-xl bg-[#111119] border border-[#232332] ${mobile ? "h-11 flex-1 sm:flex-none" : "h-9"}`}>
             <button
               type="button"
               onClick={() => setAiMode("scoring")}
               title={c.aiScoringTip}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              className={`${mobile ? "h-9 flex-1 justify-center px-3" : "h-7 px-2.5"} rounded-lg text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                 aiMode === "scoring"
                   ? "bg-blue-500/25 text-amber-300 border border-blue-400/40"
                   : "text-zinc-400 hover:text-white border border-transparent"
               }`}
             >
-              <Shield className="w-3 h-3" />
+              <Shield className="w-3 h-3 shrink-0" />
               {c.aiScoring}
             </button>
             <button
               type="button"
               onClick={() => setAiMode("expectimax")}
               title={c.aiExpectimaxTip}
-              className={`px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              className={`${mobile ? "h-9 flex-1 justify-center px-3" : "h-7 px-2.5"} rounded-lg text-xs font-medium inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                 aiMode === "expectimax"
                   ? "bg-violet-500/25 text-violet-200 border border-violet-400/40"
                   : "text-zinc-400 hover:text-white border border-transparent"
               }`}
             >
-              <Brain className="w-3 h-3" />
+              <Brain className="w-3 h-3 shrink-0" />
               {c.aiExpectimax}
             </button>
           </div>
 
-          {/* Copyright-free Battle Audio controls */}
-          <div className="flex items-center h-9 px-1.5 rounded-xl bg-[#0e0e14] border border-[#22222f] gap-1">
-            <button
-              type="button"
-              onClick={toggleMusic}
-              title={musicEnabled ? "Mute music" : "Play music"}
-              className={`h-7 px-2 rounded-lg text-xs inline-flex items-center gap-1 transition-colors cursor-pointer ${
-                musicEnabled
-                  ? "bg-emerald-500/20 text-emerald-300"
-                  : "text-zinc-500 hover:text-zinc-200"
-              }`}
-            >
-              <Music className="w-3.5 h-3.5" />
-            </button>
+          {/* Music Track Selector */}
+          <label className={`flex items-center ${ctrlHeight} px-3 rounded-xl bg-[#111119] border border-[#232332] gap-2 ${mobile ? "w-full sm:w-auto" : ""}`}>
+            <Music className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <select
               value={musicTrack}
               onChange={(e) => handleTrackChange(e.target.value as BattleMusicTrack)}
-              aria-label="Music track"
-              className="bg-transparent text-[11px] text-zinc-300 focus:outline-none cursor-pointer pr-0.5"
+              aria-label={c.music}
+              className="w-full bg-transparent text-xs text-zinc-200 focus:outline-none cursor-pointer"
             >
               {(["fast-fight", "rival", "route", "champion"] as BattleMusicTrack[]).map((tr) => (
                 <option key={tr} value={tr} className="bg-[#0e0e14]">
@@ -1226,151 +1875,286 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
                 </option>
               ))}
             </select>
+          </label>
+        </div>
+      </div>
+    );
+  };
+
+  const renderLogEntries = (endRef: React.RefObject<HTMLDivElement | null>) => (
+    <>
+      {battle.log.map((entry) => (
+        <div
+          key={entry.id}
+          className="flex items-baseline gap-2.5 border-b border-[#161622] pb-1.5 last:border-b-0"
+        >
+          <span className="font-[var(--font-mono)] text-[10px] text-zinc-600 tabular-nums shrink-0 w-6">
+            T{entry.turn}
+          </span>
+          <span className={logToneClass(entry.tone)}>{entry.text}</span>
+        </div>
+      ))}
+      <div ref={endRef} />
+    </>
+  );
+
+  return (
+    <section className="flex flex-col gap-3.5 sm:gap-5" aria-label={c.heading}>
+      {/* Compact Arena Header — puts Battle Stage immediately above the fold on mobile & PC */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-[var(--font-display)] text-xl sm:text-[clamp(1.65rem,2.6vw,2.2rem)] font-bold tracking-tight text-white leading-tight truncate">
+              {c.heading}
+            </h1>
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-zinc-400 mt-0.5 truncate">
+              <span className="font-[var(--font-mono)] tabular-nums text-zinc-300">
+                {teamSize}v{teamSize}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{aiMode === "scoring" ? c.aiScoring : c.aiExpectimax}</span>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">{theme.name[lang]}</span>
+              {playerPreset && aiPreset && (
+                <>
+                  <span aria-hidden="true" className="hidden md:inline">·</span>
+                  <span className="hidden md:inline text-zinc-500 truncate">
+                    {playerPreset.name[lang]} {c.vs} {aiPreset.name[lang]}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {/* Quick Music & SFX toggles */}
+            <button
+              type="button"
+              onClick={toggleMusic}
+              title={musicEnabled ? "Mute music" : "Play music"}
+              aria-label={musicEnabled ? "Mute music" : "Play music"}
+              className={`h-10 w-10 sm:h-9 sm:w-9 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer ${
+                musicEnabled
+                  ? "bg-emerald-500/15 border-emerald-400/35 text-emerald-300"
+                  : "bg-[#0e0e14] border-[#22222f] text-zinc-500 hover:text-zinc-200"
+              }`}
+            >
+              <Music className="w-4 h-4" />
+            </button>
             <button
               type="button"
               onClick={toggleSfx}
               title={sfxEnabled ? "Mute SFX" : "Enable SFX"}
-              className={`h-7 px-2 rounded-lg text-xs inline-flex items-center transition-colors cursor-pointer ${
-                sfxEnabled ? "text-cyan-300 bg-cyan-500/15" : "text-zinc-500 hover:text-zinc-200"
+              aria-label={sfxEnabled ? "Mute SFX" : "Enable SFX"}
+              className={`h-10 w-10 sm:h-9 sm:w-9 rounded-xl border inline-flex items-center justify-center transition-colors cursor-pointer ${
+                sfxEnabled
+                  ? "bg-cyan-500/15 border-cyan-400/35 text-cyan-300"
+                  : "bg-[#0e0e14] border-[#22222f] text-zinc-500 hover:text-zinc-200"
               }`}
             >
-              {sfxEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
+              {sfxEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+            </button>
+
+            {/* Mobile collapsible settings trigger */}
+            <button
+              type="button"
+              onClick={() => setMobileSettingsOpen((v) => !v)}
+              aria-expanded={mobileSettingsOpen}
+              aria-label={c.settings}
+              className={`lg:hidden h-10 px-3 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                mobileSettingsOpen
+                  ? "bg-white/14 border-white/40 text-white"
+                  : "bg-[#0e0e14] border-[#22222f] text-zinc-300 hover:text-white"
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{c.settings}</span>
+            </button>
+
+            {/* Primary CTA: New Battle */}
+            <button
+              type="button"
+              onClick={() => {
+                battleAudio.unlockAndStartMusic();
+                startNewBattle(teamSize, selectedPresetId, selectedArenaId);
+              }}
+              className="h-10 sm:h-9 px-3.5 sm:px-4 rounded-xl bg-white text-[#050505] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-zinc-200 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+            >
+              <Shuffle className="w-3.5 h-3.5 shrink-0" />
+              <span>{c.newBattle}</span>
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => {
-              battleAudio.unlockAndStartMusic();
-              startNewBattle(teamSize, selectedPresetId, selectedArenaId);
-            }}
-            className="h-9 px-3.5 rounded-xl bg-white text-[#050505] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-zinc-200 transition-colors cursor-pointer"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-            {c.newBattle}
-          </button>
         </div>
+
+        {/* Desktop always-visible single-line settings bar */}
+        <div className="hidden lg:flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-[#0b0b11] border border-[#1d1d28]">
+          {renderSettingsControls(false)}
+          <span className="font-[var(--font-mono)] text-[11px] text-zinc-500 tabular-nums whitespace-nowrap shrink-0">
+            {c.turn(battle.turn)}
+          </span>
+        </div>
+
+        {/* Mobile expandable settings panel */}
+        {mobileSettingsOpen && (
+          <div className="lg:hidden rounded-2xl bg-[#0b0b11] border border-[#1f1f2c] p-3.5">
+            {renderSettingsControls(true)}
+          </div>
+        )}
       </div>
 
-      {/* Main Battle Stage with Atmospheric OLED Stadium Backdrop */}
-      <div className="prism-always">
-        <div className="prism-glow" aria-hidden="true" />
-        <div className="prism-modal-ring">
-          <div
-            className={`prism-modal-surface relative overflow-hidden p-5 sm:p-8 flex flex-col gap-6 min-h-[380px] sm:min-h-[430px] justify-between ${(() => {
-              if (!activeVfx) return "";
-              const r = getMoveFxRecipe(
-                activeVfx.moveId,
-                activeVfx.type,
-                activeVfx.category,
-                activeVfx.weather
-              );
-              const parity = activeVfx.id % 2 === 0 ? "a" : "b";
-              if (r.shake === "quake") return `vfx-shake-quake-${parity}`;
-              if (r.shake === "heavy" || activeVfx.superEffective || activeVfx.critical) {
-                return `vfx-shake-heavy-${parity}`;
-              }
-              if (r.shake === "light") return `vfx-shake-light-${parity}`;
-              return "";
-            })()}`}
-          >
-            <BattleMoveVfx event={activeVfx} />
-            <PokeballTransitionVfx event={ballEvent} />
+      {/* Main Responsive Workspace: Single focused stack on Mobile/Tablet, 2-Column Arena + Side Log on PC */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 xl:gap-5 items-start">
+        {/* Left / Primary Column: 2D Battle Stage + Command Deck */}
+        <div className="xl:col-span-8 flex flex-col gap-3.5 sm:gap-4 min-w-0">
+          {/* 2D Battle Stage with Diagonal Authentic Positioning */}
+          <div className="prism-always">
+            <div className="prism-glow" aria-hidden="true" />
+            <div className="prism-modal-ring">
+              <div
+                className={`prism-modal-surface relative overflow-hidden h-[315px] sm:h-[390px] lg:h-[420px] ${(() => {
+                  if (!activeVfx) return "";
+                  const r = getMoveFxRecipe(
+                    activeVfx.moveId,
+                    activeVfx.type,
+                    activeVfx.category,
+                    activeVfx.weather
+                  );
+                  const parity = activeVfx.id % 2 === 0 ? "a" : "b";
+                  if (r.shake === "quake") return `vfx-shake-quake-${parity}`;
+                  if (r.shake === "heavy" || activeVfx.superEffective || activeVfx.critical) {
+                    return `vfx-shake-heavy-${parity}`;
+                  }
+                  if (r.shake === "light") return `vfx-shake-light-${parity}`;
+                  return "";
+                })()}`}
+              >
+                <BattleMoveVfx event={activeVfx} />
+                <PokeballTransitionVfx event={ballEvent} />
 
-            {/* Layer 1: Authentic 2D Pokémon game battle background */}
-            <img
-              src={theme.image}
-              alt=""
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-0 w-full h-full object-cover object-center select-none ${
-                theme.pixelated ? "[image-rendering:pixelated]" : ""
-              }`}
-            />
+                {/* Layer 1: Authentic 2D Pokémon battle background */}
+                <img
+                  src={theme.image}
+                  alt=""
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 w-full h-full object-cover object-center select-none ${
+                    theme.pixelated ? "[image-rendering:pixelated]" : ""
+                  }`}
+                />
 
-            {/* Layer 2: Soft cinematic vignette for HUD & sprite contrast */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{ background: theme.tint }}
-            />
+                {/* Layer 2: Soft vignette for HUD contrast */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: theme.tint }}
+                />
 
-            {/* Layer 3: Live Weather Overlay */}
-            {battle.weather === "rain" && (
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 battle-weather-rain opacity-90" />
-            )}
-            {battle.weather === "sun" && (
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 battle-weather-sun" />
-            )}
-            {battle.weather === "sand" && (
-              <div aria-hidden="true" className="pointer-events-none absolute inset-0 battle-weather-sand opacity-90" />
-            )}
-
-            {/* Top weather indicator (center-left) */}
-            {battle.weather !== "none" && (
-              <div className="relative z-10 flex justify-center -mb-4">
-                <WeatherBadge weather={battle.weather} turns={battle.weatherTurns} lang={lang} />
-              </div>
-            )}
-
-            {/* Top row: Opponent AI Info Card (NO ITEM SHOWN!) & Animated Sprite */}
-            <div className="relative z-10 flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-4">
-              <div className="w-full sm:max-w-sm rounded-2xl bg-[#0a0a12]/82 border border-white/12 p-4 flex flex-col gap-2 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[10px] font-semibold text-amber-300 uppercase tracking-wider">
-                      {c.aiLabel}
-                    </span>
-                    <TeamBalls team={battle.ai.team} activeIndex={battle.ai.activeIndex} />
-                  </div>
-                  <span className="font-[var(--font-mono)] text-[11px] text-zinc-400 tabular-nums">
-                    {c.turn(battle.turn)}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="font-[var(--font-display)] text-lg font-bold text-white truncate">
-                      {aActive.name}
-                    </h2>
-                    <StatusBadge status={aActive.status} />
-                  </div>
-                  <span className="font-[var(--font-mono)] text-xs font-semibold text-zinc-200 tabular-nums shrink-0">
-                    {Math.round(aHpPct)}%
-                  </span>
-                </div>
-
-                <div className="w-full h-2.5 rounded-full bg-[#1a1a26] overflow-hidden border border-white/5">
+                {/* Layer 3: Live Weather Overlay */}
+                {battle.weather === "rain" && (
                   <div
-                    className={`h-full transition-all duration-300 ${hpBarColor(aHpPct / 100)}`}
-                    style={{ width: `${aHpPct}%` }}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 battle-weather-rain opacity-90"
                   />
-                </div>
-
-                <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    {aActive.types.map((tp) => (
-                      <span
-                        key={tp}
-                        className="inline-flex items-center gap-1"
-                        style={{ color: TYPE_META_MAP[tp].color }}
-                      >
-                        <TypeIcon type={tp} className="w-3.5 h-3.5 shrink-0" />
-                        {t.types[tp]}
-                      </span>
-                    ))}
-                  </div>
-                  {/* Fog-of-war: show ability only, never reveal opponent's held item */}
-                  <span className="text-zinc-500 truncate">{aActive.abilityName}</span>
-                </div>
-
-                <StagePills stages={aActive.stages} />
-              </div>
-
-              {/* Opponent Animated Sprite aligned to upper-right 2D battle pad */}
-              <div className="flex items-center justify-center sm:justify-end sm:pr-14 sm:pt-6 pt-2">
-                <div className="relative flex flex-col items-center">
+                )}
+                {battle.weather === "sun" && (
                   <div
-                    className={`relative z-10 flex items-end justify-center h-32 sm:h-36 ${
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 battle-weather-sun"
+                  />
+                )}
+                {battle.weather === "sand" && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 battle-weather-sand opacity-90"
+                  />
+                )}
+
+                {/* Weather Badge (high-contrast, non-overlapping on mobile & desktop) */}
+                {battle.weather !== "none" && (
+                  <div className="absolute top-2 right-2 sm:top-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-20">
+                    <WeatherBadge
+                      weather={battle.weather}
+                      turns={battle.weatherTurns}
+                      lang={lang}
+                    />
+                  </div>
+                )}
+
+                {/* Top-Left: Opponent AI HUD Card with hover intel (SPD range + possible items) */}
+                <OpponentHoverCard
+                  pokemon={aActive}
+                  weather={battle.weather}
+                  trainerName={aiTrainerName}
+                  lang={lang}
+                  className="absolute top-2.5 left-2.5 sm:top-4 sm:left-4 z-10 w-[56%] max-w-[215px] sm:w-[300px] sm:max-w-none"
+                >
+                  <div
+                    tabIndex={0}
+                    className="rounded-xl sm:rounded-2xl bg-[#090910]/86 border border-white/14 hover:border-amber-300/45 px-2.5 py-2 sm:p-3.5 flex flex-col gap-1.5 sm:gap-2 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.6)] transition-colors cursor-help focus:outline-none focus-visible:border-amber-300/70"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                        <span
+                          title={c.aiLabel}
+                          className="text-[10px] font-semibold text-amber-300 tracking-wide truncate max-w-[84px] sm:max-w-[120px]"
+                        >
+                          {aiTrainerName}
+                        </span>
+                        <TeamBalls team={battle.ai.team} activeIndex={battle.ai.activeIndex} />
+                      </div>
+                      <span className="font-[var(--font-mono)] text-[10px] sm:text-[11px] text-zinc-400 tabular-nums shrink-0">
+                        T{battle.turn}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <h2 className="font-[var(--font-display)] text-sm sm:text-base font-bold text-white truncate">
+                          {aActive.name}
+                        </h2>
+                        <StatusBadge status={aActive.status} />
+                      </div>
+                      <span className="font-[var(--font-mono)] text-[11px] sm:text-xs font-semibold text-zinc-100 tabular-nums shrink-0">
+                        {Math.round(aHpPct)}%
+                      </span>
+                    </div>
+
+                    <div className="w-full h-2 sm:h-2.5 rounded-full bg-[#1a1a26] overflow-hidden border border-white/10">
+                      <div
+                        className={`h-full transition-all duration-300 ${hpBarColor(aHpPct / 100)}`}
+                        style={{ width: `${aHpPct}%` }}
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-zinc-400">
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {aActive.types.map((tp) => (
+                          <span
+                            key={tp}
+                            className="inline-flex items-center gap-1"
+                            style={{ color: TYPE_META_MAP[tp].color }}
+                          >
+                            <TypeIcon type={tp} className="w-3.5 h-3.5 shrink-0" />
+                            <span className="hidden sm:inline">{t.types[tp]}</span>
+                          </span>
+                        ))}
+                      </div>
+                      <span className="text-zinc-400 truncate">{aActive.abilityName}</span>
+                    </div>
+
+                    <StagePills stages={aActive.stages} />
+                  </div>
+                </OpponentHoverCard>
+
+                {/* Upper-Right: Opponent Animated Sprite aligned to 77% / 29% battle pad (hoverable for SPD & items) */}
+                <OpponentHoverCard
+                  pokemon={aActive}
+                  weather={battle.weather}
+                  trainerName={aiTrainerName}
+                  lang={lang}
+                  className="absolute top-[11%] right-[4%] sm:top-[10%] sm:right-[10%] z-10 flex flex-col items-center cursor-help"
+                >
+                  <div
+                    className={`relative z-10 flex items-end justify-center h-24 sm:h-32 lg:h-36 ${
                       ballEvent && (ballEvent.side === "ai" || ballEvent.side === "both")
                         ? ballEvent.mode === "recall"
                           ? "pkmn-recall"
@@ -1386,18 +2170,14 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
                   </div>
                   <div
                     aria-hidden="true"
-                    className="w-32 h-6 -mt-3 rounded-[100%] bg-black/45 blur-[3px]"
+                    className="w-24 sm:w-32 h-4 sm:h-6 -mt-2.5 sm:-mt-3 rounded-[100%] bg-black/45 blur-[3px]"
                   />
-                </div>
-              </div>
-            </div>
+                </OpponentHoverCard>
 
-            {/* Bottom row: Player Animated Sprite aligned to bottom-left 2D battle pad */}
-            <div className="relative z-10 flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-2">
-              <div className="flex items-center justify-center sm:justify-start sm:pl-14 sm:pb-2">
-                <div className="relative flex flex-col items-center">
+                {/* Lower-Left: Player Animated Sprite aligned to 23% / 71% battle pad */}
+                <div className="pointer-events-none absolute bottom-[44px] left-[4%] sm:bottom-[50px] sm:left-[10%] z-10 flex flex-col items-center">
                   <div
-                    className={`relative z-10 flex items-end justify-center h-32 sm:h-36 ${
+                    className={`relative z-10 flex items-end justify-center h-24 sm:h-32 lg:h-36 ${
                       ballEvent && (ballEvent.side === "player" || ballEvent.side === "both")
                         ? ballEvent.mode === "recall"
                           ? "pkmn-recall"
@@ -1413,167 +2193,292 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
                   </div>
                   <div
                     aria-hidden="true"
-                    className="w-36 h-7 -mt-3 rounded-[100%] bg-black/50 blur-[4px]"
+                    className="w-28 sm:w-36 h-5 sm:h-7 -mt-2.5 sm:-mt-3 rounded-[100%] bg-black/50 blur-[4px]"
                   />
                 </div>
-              </div>
 
-              <div className="w-full sm:max-w-sm rounded-2xl bg-[#0a0a12]/82 border border-white/15 p-4 flex flex-col gap-2 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.55)]">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-semibold text-cyan-300 uppercase tracking-wider">
-                      {c.you}
-                    </span>
-                    <TeamBalls team={battle.player.team} activeIndex={battle.player.activeIndex} />
+                {/* Bottom-Right: Player HUD Card */}
+                <div className="absolute bottom-[46px] right-2.5 sm:bottom-[54px] sm:right-4 z-10 w-[58%] max-w-[225px] sm:w-[310px] sm:max-w-none rounded-xl sm:rounded-2xl bg-[#090910]/86 border border-white/16 px-2.5 py-2 sm:p-3.5 flex flex-col gap-1.5 sm:gap-2 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.6)]">
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                      <span className="text-[10px] font-semibold text-cyan-300 tracking-wide shrink-0">
+                        {c.you}
+                      </span>
+                      <TeamBalls team={battle.player.team} activeIndex={battle.player.activeIndex} />
+                    </div>
+                    {battle.player.wish && (
+                      <span className="inline-flex items-center gap-1 text-[10px] text-teal-300 shrink-0">
+                        <Sparkles className="w-2.5 h-2.5" />
+                        {c.wishPending}
+                      </span>
+                    )}
                   </div>
-                  {battle.player.wish && (
-                    <span className="inline-flex items-center gap-1 text-[10px] text-teal-300">
-                      <Sparkles className="w-2.5 h-2.5" />
-                      {c.wishPending}
+
+                  <div className="flex items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <h2 className="font-[var(--font-display)] text-sm sm:text-base font-bold text-white truncate">
+                        {pActive.name}
+                      </h2>
+                      <StatusBadge status={pActive.status} />
+                    </div>
+                    <span className="font-[var(--font-mono)] text-[11px] sm:text-xs font-semibold text-white tabular-nums shrink-0">
+                      {pActive.currentHp}/{pActive.maxHp}
+                    </span>
+                  </div>
+
+                  <div className="w-full h-2 sm:h-2.5 rounded-full bg-[#1a1a26] overflow-hidden border border-white/10">
+                    <div
+                      className={`h-full transition-all duration-300 ${hpBarColor(pHpPct / 100)}`}
+                      style={{ width: `${pHpPct}%` }}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 text-[10px] sm:text-[11px] text-zinc-400">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {pActive.types.map((tp) => (
+                        <span
+                          key={tp}
+                          className="inline-flex items-center gap-1"
+                          style={{ color: TYPE_META_MAP[tp].color }}
+                        >
+                          <TypeIcon type={tp} className="w-3.5 h-3.5 shrink-0" />
+                          <span className="hidden sm:inline">{t.types[tp]}</span>
+                        </span>
+                      ))}
+                    </div>
+                    <span className="text-zinc-400 truncate">
+                      {pActive.abilityName}
+                      {pActive.itemLabel ? ` · ${pActive.itemLabel}` : ""}
+                    </span>
+                  </div>
+
+                  <StagePills stages={pActive.stages} />
+                </div>
+
+                {/* Bottom Live Battle Dialogue Strip — shows latest action right on the stage */}
+                <div className="absolute inset-x-0 bottom-0 h-9 sm:h-10 z-15 bg-[#07070d]/92 border-t border-white/12 backdrop-blur-md px-3 sm:px-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0 text-xs">
+                    {latestLog ? (
+                      <>
+                        <span className="font-[var(--font-mono)] text-[10px] text-zinc-500 tabular-nums shrink-0">
+                          T{latestLog.turn}
+                        </span>
+                        <span className={`truncate ${logToneClass(latestLog.tone)}`}>
+                          {latestLog.text}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-zinc-400 truncate">{c.subtitle}</span>
+                    )}
+                  </div>
+                  {resolving && (
+                    <span className="text-[10px] font-[var(--font-mono)] text-zinc-400 shrink-0 whitespace-nowrap">
+                      {c.resolvingTurn}
                     </span>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <h2 className="font-[var(--font-display)] text-lg font-bold text-white truncate">
-                      {pActive.name}
-                    </h2>
-                    <StatusBadge status={pActive.status} />
+                {/* Centered Game Over Overlay */}
+                {isGameOver && (
+                  <div className="absolute inset-0 z-30 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="animate-modal-pop w-full max-w-md rounded-2xl border border-white/20 bg-[#0b0b13]/96 p-5 sm:p-6 flex flex-col items-center text-center gap-4 shadow-[0_24px_64px_rgba(0,0,0,0.92)]">
+                      <Trophy
+                        className={`w-9 h-9 ${
+                          battle.phase === "player_win" ? "text-amber-300" : "text-rose-400"
+                        }`}
+                      />
+                      <div>
+                        <h3 className="font-[var(--font-display)] text-2xl font-bold text-white">
+                          {battle.phase === "player_win" ? c.victory : c.defeat}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                          {battle.phase === "player_win" ? c.victorySub : c.defeatSub}
+                        </p>
+                        <div className="mt-2 font-[var(--font-mono)] text-xs text-zinc-300 tabular-nums">
+                          {c.you} {playerAlive} — {aiAlive} {aiTrainerName} · {c.turn(battle.turn)}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                        <button
+                          type="button"
+                          onClick={handleRematch}
+                          className="flex-1 sm:flex-none h-11 px-4 rounded-xl border border-[#2d2d3d] bg-[#14141e] text-xs font-medium text-zinc-200 hover:text-white hover:border-zinc-400 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          {c.rematch}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startNewBattle(teamSize, selectedPresetId, selectedArenaId)}
+                          className="flex-1 sm:flex-none h-11 px-5 rounded-xl bg-white text-[#050505] text-xs font-semibold hover:bg-zinc-200 inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <Shuffle className="w-3.5 h-3.5" />
+                          {c.newBattle}
+                        </button>
+                      </div>
+                    </div>
                   </div>
-                  <span className="font-[var(--font-mono)] text-xs font-semibold text-white tabular-nums shrink-0">
-                    {pActive.currentHp} / {pActive.maxHp}
-                  </span>
-                </div>
-
-                <div className="w-full h-2.5 rounded-full bg-[#1a1a26] overflow-hidden border border-white/5">
-                  <div
-                    className={`h-full transition-all duration-300 ${hpBarColor(pHpPct / 100)}`}
-                    style={{ width: `${pHpPct}%` }}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-400 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    {pActive.types.map((tp) => (
-                      <span
-                        key={tp}
-                        className="inline-flex items-center gap-1"
-                        style={{ color: TYPE_META_MAP[tp].color }}
-                      >
-                        <TypeIcon type={tp} className="w-3.5 h-3.5 shrink-0" />
-                        {t.types[tp]}
-                      </span>
-                    ))}
-                  </div>
-                  <span className="text-zinc-500 truncate">
-                    {pActive.abilityName}
-                    {pActive.itemLabel ? ` · ${pActive.itemLabel}` : ""}
-                  </span>
-                </div>
-
-                <StagePills stages={pActive.stages} />
+                )}
               </div>
             </div>
-
-            {/* Game Over Banner */}
-            {isGameOver && (
-              <div className="relative z-20 rounded-2xl border border-white/25 bg-[#0a0a10]/95 p-5 flex flex-col sm:flex-row items-center justify-between gap-4 backdrop-blur-md">
-                <div className="flex items-center gap-3">
-                  <Trophy
-                    className={`w-7 h-7 ${
-                      battle.phase === "player_win" ? "text-amber-300" : "text-rose-400"
-                    }`}
-                  />
-                  <div>
-                    <h3 className="font-[var(--font-display)] text-xl font-bold text-white">
-                      {battle.phase === "player_win" ? c.victory : c.defeat}
-                    </h3>
-                    <p className="text-xs text-zinc-400">
-                      {battle.phase === "player_win" ? c.victorySub : c.defeatSub}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleRematch}
-                    className="h-9 px-4 rounded-xl border border-[#2d2d3d] bg-[#14141e] text-xs font-medium text-zinc-200 hover:text-white hover:border-zinc-400 inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    {c.rematch}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startNewBattle(teamSize, selectedPresetId)}
-                    className="h-9 px-4 rounded-xl bg-white text-[#050505] text-xs font-semibold hover:bg-zinc-200 inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Shuffle className="w-3.5 h-3.5" />
-                    {c.newBattle}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
-        </div>
-      </div>
 
-      {/* Controls & Battle Log */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        {/* Moves & Bench */}
-        <div className="xl:col-span-7 rounded-2xl bg-[#0c0c11] border border-[#1f1f28] p-4 sm:p-5 flex flex-col gap-5">
-          {/* Moves */}
-          <div className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="text-xs font-medium text-zinc-300 inline-flex items-center gap-1.5">
-                <Swords className="w-3.5 h-3.5 text-zinc-400" />
-                {c.moves}
-              </h3>
-              {pActive.lockedMoveId && (
-                <span className="text-[11px] text-amber-300 font-medium">
-                  {c.locked}
-                </span>
-              )}
-              {needsSwitch && (
-                <span className="text-[11px] text-cyan-300 font-medium">
-                  {c.switchRequired}
-                </span>
-              )}
-            </div>
+          {/* Mobile/Tablet Thumb-Friendly Command Switcher (hidden on xl desktop where all 3 are visible) */}
+          <div
+            role="tablist"
+            aria-label="Battle controls"
+            className="xl:hidden grid grid-cols-3 gap-1 p-1 rounded-2xl bg-[#0c0c12] border border-[#1f1f2b]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === "moves"}
+              onClick={() => setMobileTab("moves")}
+              className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                mobileTab === "moves"
+                  ? "bg-white text-[#050505]"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Swords className="w-3.5 h-3.5 shrink-0" />
+              <span>{c.moves}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === "bench"}
+              onClick={() => setMobileTab("bench")}
+              className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                mobileTab === "bench"
+                  ? "bg-white text-[#050505]"
+                  : needsSwitch
+                  ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400/50"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <Users className="w-3.5 h-3.5 shrink-0" />
+              <span>{c.benchShort}</span>
+              <span
+                className={`font-[var(--font-mono)] text-[10px] tabular-nums ${
+                  mobileTab === "bench" ? "text-zinc-700" : "text-zinc-500"
+                }`}
+              >
+                {playerAlive}/{battle.player.team.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobileTab === "log"}
+              onClick={() => setMobileTab("log")}
+              className={`min-h-[44px] px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                mobileTab === "log"
+                  ? "bg-white text-[#050505]"
+                  : "text-zinc-400 hover:text-white"
+              }`}
+            >
+              <ScrollText className="w-3.5 h-3.5 shrink-0" />
+              <span>{c.battleLog}</span>
+              <span
+                className={`font-[var(--font-mono)] text-[10px] tabular-nums ${
+                  mobileTab === "log" ? "text-zinc-700" : "text-zinc-500"
+                }`}
+              >
+                T{battle.turn}
+              </span>
+            </button>
+          </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {pActive.moves.map((mv) => {
-                const enabled = canUseMove(mv);
-                const meta = TYPE_META_MAP[mv.type];
-                return (
-                  <MoveHoverPreview
-                    key={mv.id}
-                    moveName={mv.name}
-                    initialMove={mv}
-                    lang={lang}
-                    championsMode={false}
-                  >
-                    <button
-                      type="button"
-                      disabled={!enabled}
-                      onMouseEnter={enabled ? onHoverSound : undefined}
-                      onClick={() => runAction({ type: "move", moveId: mv.id })}
-                      className={`w-full px-3.5 py-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
-                        enabled
-                          ? "bg-[#12121a] border-[#262635] hover:border-white/55 hover:bg-[#191926] cursor-pointer"
-                          : "bg-[#0e0e14] border-[#1c1c26] opacity-40 cursor-not-allowed"
-                      }`}
+          {/* Command Deck Card (Moves + Bench on desktop; Active Mobile Tab on < xl) */}
+          <div className="rounded-2xl bg-[#0c0c12] border border-[#1e1e29] p-3.5 sm:p-5 flex flex-col gap-5">
+            {/* Moves Section */}
+            <div
+              className={`${
+                mobileTab === "moves" ? "flex" : "hidden xl:flex"
+              } flex-col gap-2.5`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-medium text-zinc-300 inline-flex items-center gap-1.5">
+                  <Swords className="w-3.5 h-3.5 text-zinc-400" />
+                  {c.moves}
+                </h3>
+                <div className="flex items-center gap-3">
+                  {pActive.lockedMoveId && (
+                    <span className="text-[11px] text-amber-300 font-medium">
+                      {c.locked}
+                    </span>
+                  )}
+                  {needsSwitch && (
+                    <span className="text-[11px] text-cyan-300 font-medium">
+                      {c.switchRequired}
+                    </span>
+                  )}
+                  {!needsSwitch && !pActive.lockedMoveId && (
+                    <span className="hidden xl:inline text-[11px] text-zinc-500 font-[var(--font-mono)]">
+                      {c.keysHint}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* 2x2 Type-Colored Move Grid (both mobile & PC!) */}
+              <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
+                {pActive.moves.map((mv, mvIdx) => {
+                  const enabled = canUseMove(mv);
+                  const meta = TYPE_META_MAP[mv.type];
+                  const typeStyle = BATTLE_MOVE_TYPE_STYLES[mv.type];
+                  const ppRatio = mv.maxPp > 0 ? mv.pp / mv.maxPp : 0;
+                  const ppColor =
+                    mv.pp <= 0
+                      ? "text-rose-400"
+                      : ppRatio <= 0.25
+                      ? "text-amber-300"
+                      : "text-zinc-300";
+
+                  return (
+                    <MoveHoverPreview
+                      key={mv.id}
+                      moveName={mv.name}
+                      initialMove={mv}
+                      lang={lang}
+                      championsMode={false}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <TypeIcon type={mv.type} className="w-5 h-5 shrink-0" />
-                        <div className="min-w-0">
-                          <div className="text-sm font-semibold text-white truncate">
-                            {mv.displayName}
+                      <button
+                        type="button"
+                        disabled={!enabled}
+                        onMouseEnter={enabled ? onHoverSound : undefined}
+                        onClick={() => runAction({ type: "move", moveId: mv.id })}
+                        className={`w-full min-h-[68px] sm:min-h-[72px] px-2.5 sm:px-3.5 py-2.5 sm:py-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-1.5 active:scale-[0.985] ${
+                          enabled
+                            ? `${typeStyle.enabled} cursor-pointer`
+                            : "bg-[#0e0e15] border-[#1c1c26] opacity-40 cursor-not-allowed"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-1.5 min-w-0">
+                          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                            <TypeIcon
+                              type={mv.type}
+                              className="w-4 h-4 sm:w-5 sm:h-5 shrink-0"
+                            />
+                            <span className="text-xs sm:text-sm font-semibold text-white truncate">
+                              {mv.displayName}
+                            </span>
                           </div>
-                          <div className="text-[11px] font-[var(--font-mono)] text-zinc-400 tabular-nums flex items-center gap-1.5">
-                            <span style={{ color: meta.color }}>{t.types[mv.type]}</span>
-                            <span>·</span>
-                            <span>
+                          <span className="hidden xl:inline-flex items-center justify-center w-4 h-4 rounded bg-black/35 border border-white/10 font-[var(--font-mono)] text-[9px] text-zinc-400 shrink-0">
+                            {mvIdx + 1}
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-1.5 text-[10px] sm:text-[11px] font-[var(--font-mono)] tabular-nums">
+                          <div className="flex items-center gap-1 sm:gap-1.5 text-zinc-300 min-w-0 truncate">
+                            <span
+                              className="hidden sm:inline font-sans font-medium"
+                              style={{ color: meta.color }}
+                            >
+                              {t.types[mv.type]}
+                            </span>
+                            <span className="hidden sm:inline text-zinc-500">·</span>
+                            <span className="text-zinc-300 truncate">
                               {mv.category === "physical"
                                 ? c.physical
                                 : mv.category === "special"
@@ -1582,99 +2487,181 @@ export function RandomBattleArena({ lang, onHoverSound }: RandomBattleArenaProps
                             </span>
                             {mv.power > 0 && (
                               <>
-                                <span>·</span>
-                                <span>{mv.power}</span>
+                                <span className="text-zinc-500">·</span>
+                                <span className="text-white font-semibold">{mv.power}</span>
                               </>
                             )}
                           </div>
-                        </div>
-                      </div>
-                      <span className="font-[var(--font-mono)] text-[11px] text-zinc-500 tabular-nums shrink-0">
-                        {mv.pp}/{mv.maxPp}
-                      </span>
-                    </button>
-                  </MoveHoverPreview>
-                );
-              })}
-            </div>
-          </div>
 
-          {/* Bench / Switch with rich hover tooltip */}
-          <div className="flex flex-col gap-2.5 pt-4 border-t border-[#1c1c26]">
-            <h3 className="text-xs font-medium text-zinc-300">{c.bench}</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {battle.player.team.map((mon, idx) => {
-                const isActive = idx === battle.player.activeIndex;
-                const disabled = isActive || mon.fainted || isGameOver || resolving;
-                const pct = Math.max(0, Math.min(100, (mon.currentHp / mon.maxHp) * 100));
-                return (
-                  <TeamMemberHoverCard key={mon.uid} pokemon={mon} lang={lang}>
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onMouseEnter={!disabled ? onHoverSound : undefined}
-                      onClick={() => runAction({ type: "switch", targetIndex: idx })}
-                      className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center gap-2 ${
-                        needsSwitch && !disabled
-                          ? "border-cyan-400/70 bg-cyan-500/12 hover:bg-cyan-500/20 cursor-pointer"
-                          : isActive
-                          ? "border-white/35 bg-[#181822]"
-                          : mon.fainted
-                          ? "border-[#1c1c24] bg-[#0b0b10] opacity-40 cursor-not-allowed"
-                          : "border-[#232331] bg-[#111119] hover:border-zinc-400 cursor-pointer"
-                      }`}
-                    >
-                      <img
-                        src={mon.sprite}
-                        alt=""
-                        referrerPolicy="no-referrer"
-                        className="w-8 h-8 object-contain shrink-0"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-medium text-white truncate">
-                          {mon.name}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {renderEffectivenessHint(mv)}
+                            <span className={`${ppColor} font-medium`}>
+                              {mv.pp}/{mv.maxPp}
+                            </span>
+                          </div>
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-[#1e1e2b] overflow-hidden mt-1">
-                          <div
-                            className={`h-full ${hpBarColor(pct / 100)}`}
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <div className="text-[10px] font-[var(--font-mono)] text-zinc-500 tabular-nums mt-0.5">
-                          {mon.fainted ? c.fainted : `${mon.currentHp}/${mon.maxHp}`}
-                        </div>
-                      </div>
-                    </button>
-                  </TeamMemberHoverCard>
-                );
-              })}
+                      </button>
+                    </MoveHoverPreview>
+                  );
+                })}
+              </div>
             </div>
+
+            {/* Bench / Switch Section */}
+            <div
+              className={`${
+                mobileTab === "bench" ? "flex" : "hidden xl:flex"
+              } flex-col gap-2.5 xl:pt-4 xl:border-t xl:border-[#1c1c26]`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-medium text-zinc-300 inline-flex items-center gap-1.5">
+                  <Users className="w-3.5 h-3.5 text-zinc-400" />
+                  {c.bench}
+                </h3>
+                {needsSwitch ? (
+                  <span className="text-[11px] text-cyan-300 font-medium">
+                    {c.switchRequired}
+                  </span>
+                ) : (
+                  <span className="font-[var(--font-mono)] text-[11px] text-zinc-500 tabular-nums">
+                    {playerAlive}/{battle.player.team.length}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {battle.player.team.map((mon, idx) => {
+                  const isActive = idx === battle.player.activeIndex;
+                  const disabled = isActive || mon.fainted || isGameOver || resolving;
+                  const pct = Math.max(0, Math.min(100, (mon.currentHp / mon.maxHp) * 100));
+                  return (
+                    <TeamMemberHoverCard key={mon.uid} pokemon={mon} lang={lang}>
+                      <button
+                        type="button"
+                        disabled={disabled}
+                        onMouseEnter={!disabled ? onHoverSound : undefined}
+                        onClick={() => runAction({ type: "switch", targetIndex: idx })}
+                        className={`w-full min-h-[64px] p-2.5 rounded-xl border text-left transition-all flex items-center gap-2.5 active:scale-[0.985] ${
+                          needsSwitch && !disabled
+                            ? "border-cyan-400/75 bg-cyan-500/14 hover:bg-cyan-500/22 cursor-pointer"
+                            : isActive
+                            ? "border-white/35 bg-[#181824]"
+                            : mon.fainted
+                            ? "border-[#1c1c24] bg-[#0b0b10] opacity-40 cursor-not-allowed"
+                            : "border-[#232332] bg-[#11111a] hover:border-zinc-400 hover:bg-[#171724] cursor-pointer"
+                        }`}
+                      >
+                        <img
+                          src={mon.sprite}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className={`w-9 h-9 object-contain shrink-0 ${
+                            mon.fainted ? "grayscale" : ""
+                          }`}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-semibold text-white truncate">
+                              {mon.name}
+                            </span>
+                            <div className="flex items-center gap-0.5 shrink-0">
+                              {mon.types.map((tp) => (
+                                <TypeIcon key={tp} type={tp} className="w-3 h-3" />
+                              ))}
+                            </div>
+                          </div>
+                          <div className="w-full h-1.5 rounded-full bg-[#1e1e2b] overflow-hidden mt-1.5">
+                            <div
+                              className={`h-full transition-all duration-300 ${hpBarColor(pct / 100)}`}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <div className="flex items-center justify-between gap-1 mt-1">
+                            <span className="text-[10px] font-[var(--font-mono)] text-zinc-400 tabular-nums truncate">
+                              {mon.fainted
+                                ? c.fainted
+                                : isActive
+                                ? `${mon.currentHp}/${mon.maxHp} · ${c.activeNow}`
+                                : `${mon.currentHp}/${mon.maxHp}`}
+                            </span>
+                            {!mon.fainted && mon.status !== "none" && (
+                              <StatusBadge status={mon.status} />
+                            )}
+                          </div>
+                        </div>
+                      </button>
+                    </TeamMemberHoverCard>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Mobile/Tablet Log Tab Panel */}
+            {mobileTab === "log" && (
+              <div className="xl:hidden flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-medium text-zinc-300 inline-flex items-center gap-1.5">
+                    <ScrollText className="w-3.5 h-3.5 text-zinc-400" />
+                    {c.battleLog}
+                  </h3>
+                  <span className="font-[var(--font-mono)] text-[10px] text-zinc-500 tabular-nums">
+                    {c.turn(battle.turn)}
+                  </span>
+                </div>
+                <div className="max-h-[300px] overflow-y-auto flex flex-col gap-2 pr-1 text-xs leading-relaxed">
+                  {renderLogEntries(mobileLogEndRef)}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
-        {/* Battle Narration Log */}
-        <div className="xl:col-span-5 rounded-2xl bg-[#0c0c11] border border-[#1f1f28] p-4 sm:p-5 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-xs font-medium text-zinc-300">{c.battleLog}</h3>
-            <span className="font-[var(--font-mono)] text-[10px] text-zinc-500 tabular-nums">
+        {/* Right Desktop Column (xl+): Full-Height Matchup Summary & Live Battle Log */}
+        <aside className="hidden xl:flex xl:col-span-4 flex-col rounded-2xl bg-[#0c0c12] border border-[#1e1e29] overflow-hidden xl:h-[678px] xl:sticky xl:top-20">
+          {/* Matchup Overview Strip */}
+          <div className="px-4 py-3.5 border-b border-[#1c1c28] bg-[#0f0f17] flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[11px] font-semibold text-cyan-300">{c.you}</span>
+                <TeamBalls team={battle.player.team} activeIndex={battle.player.activeIndex} />
+              </div>
+              <span className="font-[var(--font-mono)] text-[10px] text-zinc-500 tabular-nums">
+                {playerAlive} — {aiAlive}
+              </span>
+              <div className="flex items-center gap-2 min-w-0">
+                <TeamBalls team={battle.ai.team} activeIndex={battle.ai.activeIndex} />
+                <span
+                  title={c.aiLabel}
+                  className="text-[11px] font-semibold text-amber-300 truncate max-w-[96px]"
+                >
+                  {aiTrainerName}
+                </span>
+              </div>
+            </div>
+            {playerPreset && aiPreset && (
+              <div className="text-[11px] text-zinc-400 truncate text-center">
+                {playerPreset.name[lang]} <span className="text-zinc-600">{c.vs}</span>{" "}
+                {aiPreset.name[lang]}
+              </div>
+            )}
+          </div>
+
+          {/* Log Header */}
+          <div className="px-4 py-2.5 border-b border-[#181824] flex items-center justify-between gap-2">
+            <h3 className="text-xs font-medium text-zinc-300 inline-flex items-center gap-1.5">
+              <ScrollText className="w-3.5 h-3.5 text-zinc-400" />
+              {c.battleLog}
+            </h3>
+            <span className="font-[var(--font-mono)] text-[11px] text-zinc-500 tabular-nums">
               {c.turn(battle.turn)}
             </span>
           </div>
-          <div className="max-h-72 overflow-y-auto flex flex-col gap-1.5 pr-1 text-xs leading-relaxed">
-            {battle.log.map((entry) => (
-              <div
-                key={entry.id}
-                className="flex items-baseline gap-2 border-b border-[#161620] pb-1 last:border-b-0"
-              >
-                <span className="font-[var(--font-mono)] text-[10px] text-zinc-600 tabular-nums shrink-0">
-                  T{entry.turn}
-                </span>
-                <span className={logToneClass(entry.tone)}>{entry.text}</span>
-              </div>
-            ))}
-            <div ref={logEndRef} />
+
+          {/* Scrollable Log Body */}
+          <div className="flex-1 overflow-y-auto px-4 py-3 flex flex-col gap-2 text-xs leading-relaxed">
+            {renderLogEntries(desktopLogEndRef)}
           </div>
-        </div>
+        </aside>
       </div>
     </section>
   );

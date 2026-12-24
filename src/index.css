@@ -387,83 +387,104 @@ body {
   animation: battle-lunge-left 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Atmospheric OLED Pokémon Stadium battle backdrop */
-.battle-stage-grid {
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.055) 1px, transparent 1px);
-  background-size: 46px 38px;
-  transform: perspective(520px) rotateX(62deg);
-  transform-origin: center bottom;
-  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.32) 60%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.32) 60%, transparent 100%);
-}
-
 @keyframes battle-rain-fall {
   from {
-    background-position: 0 0, 12px -40px;
+    background-position: 0 0, 18px -50px, 0 0;
   }
   to {
-    background-position: -36px 180px, -24px 140px;
+    background-position: -48px 220px, -32px 170px, 0 0;
   }
 }
 
 .battle-weather-rain {
   background-image:
     repeating-linear-gradient(
-      -76deg,
+      -74deg,
       transparent 0px,
-      transparent 16px,
-      rgba(96, 165, 250, 0.16) 17px,
-      rgba(125, 211, 252, 0.05) 20px,
+      transparent 17px,
+      rgba(224, 242, 254, 0.56) 18px,
+      rgba(125, 211, 252, 0.24) 20px,
       transparent 22px
     ),
     repeating-linear-gradient(
-      -76deg,
+      -74deg,
       transparent 0px,
-      transparent 28px,
-      rgba(147, 197, 253, 0.12) 29px,
+      transparent 29px,
+      rgba(186, 230, 253, 0.44) 30px,
       transparent 33px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(12, 32, 68, 0.46) 0%,
+      rgba(15, 45, 90, 0.26) 52%,
+      rgba(10, 24, 52, 0.36) 100%
     );
-  background-size: 180px 180px, 240px 240px;
-  animation: battle-rain-fall 0.8s linear infinite;
+  background-size: 160px 180px, 220px 210px, 100% 100%;
+  animation: battle-rain-fall 0.65s linear infinite;
 }
 
 @keyframes battle-sand-drift {
   from {
-    background-position: 0 0, 40px 20px;
+    background-position: 0 0, 40px 20px, 0 0, 0 0;
   }
   to {
-    background-position: 260px 60px, 220px -20px;
+    background-position: 280px 64px, 240px -28px, 320px 0, 0 0;
   }
 }
 
 .battle-weather-sand {
   background-image:
-    radial-gradient(circle, rgba(251, 191, 36, 0.28) 1px, transparent 1.8px),
-    radial-gradient(circle, rgba(217, 119, 6, 0.22) 1.2px, transparent 2px);
-  background-size: 80px 54px, 110px 72px;
-  animation: battle-sand-drift 2.8s linear infinite;
+    radial-gradient(circle, rgba(254, 243, 199, 0.72) 1.6px, transparent 2.8px),
+    radial-gradient(circle, rgba(161, 98, 7, 0.58) 2px, transparent 3.4px),
+    repeating-linear-gradient(
+      -12deg,
+      transparent 0px,
+      transparent 26px,
+      rgba(245, 194, 88, 0.22) 30px,
+      transparent 44px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(113, 63, 18, 0.34) 0%,
+      rgba(161, 98, 7, 0.22) 55%,
+      rgba(92, 50, 12, 0.36) 100%
+    );
+  background-size: 84px 56px, 114px 74px, 320px 120px, 100% 100%;
+  animation: battle-sand-drift 2.1s linear infinite;
 }
 
 @keyframes battle-sun-pulse {
   0%, 100% {
-    opacity: 0.72;
+    opacity: 0.82;
   }
   50% {
-    opacity: 0.96;
+    opacity: 1;
   }
 }
 
 .battle-weather-sun {
-  background: radial-gradient(
-      circle at 82% -8%,
-      rgba(253, 224, 71, 0.26) 0%,
-      rgba(251, 146, 60, 0.14) 28%,
-      transparent 60%
+  background-image:
+    radial-gradient(
+      circle at 84% -6%,
+      rgba(255, 251, 200, 0.78) 0%,
+      rgba(253, 224, 71, 0.44) 22%,
+      rgba(249, 115, 22, 0.22) 48%,
+      transparent 72%
     ),
-    linear-gradient(125deg, rgba(251, 191, 36, 0.08) 0%, transparent 45%);
-  animation: battle-sun-pulse 3.6s ease-in-out infinite;
+    repeating-linear-gradient(
+      132deg,
+      rgba(254, 240, 138, 0.14) 0px,
+      rgba(254, 240, 138, 0.14) 18px,
+      transparent 28px,
+      transparent 66px
+    ),
+    linear-gradient(
+      145deg,
+      rgba(251, 146, 60, 0.22) 0%,
+      rgba(234, 88, 12, 0.1) 50%,
+      rgba(124, 45, 18, 0.18) 100%
+    );
+  animation: battle-sun-pulse 3.2s ease-in-out infinite;
 }
 
 @keyframes battle-pad-pulse {
